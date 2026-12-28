@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: Use as the default MySquashPlayer debugging workflow for bugs, test failures, regressions, build failures, and unexpected Android or game-state behavior.
+description: Use as the default MergeProduction debugging workflow for bugs, test failures, regressions, build failures, and unexpected tile-merge game behavior.
 ---
 
 # Systematic Debugging
@@ -10,17 +10,17 @@ Find evidence for the root cause before changing behavior. A narrow fix is only 
 ## Workflow
 
 1. **Reproduce:** capture the player action or system event, current state, time/background conditions, expected result, actual result, and error output.
-2. **Inspect ownership:** trace the path through UI, command, pure game logic, runtime state, and persistence only as relevant. Review recent local changes and examples that exist in the repository.
+2. **Inspect ownership:** trace the path through input/UI, command handling, game logic, runtime state, and persistence only where those layers exist and are relevant. Review recent local changes and examples that exist in the repository.
 3. **Form one falsifiable hypothesis:** state what evidence would confirm or reject it. Change or instrument one variable at a time.
-4. **Test the cause:** use the smallest focused test, fixture, emulator path, or log needed to distinguish the hypothesis.
+4. **Test the cause:** use the smallest focused test, fixture, intended-target interaction path, or log needed to distinguish the hypothesis.
 5. **Fix and protect:** create a regression test when a real seam exists and a test is appropriate, make the smallest root-cause fix, rerun the original reproduction, and remove temporary instrumentation.
 
-## Project Checks
+## MergeProduction Checks
 
-- For game bugs, inspect deterministic formulas, rounding, caps, command validation, simulation ordering, and elapsed-time behavior.
-- For repeated-tap or UI bugs, inspect render frequency, command de-duplication, selector behavior, and touch feedback.
-- For persistence bugs, inspect save boundaries, snapshot validity, restore behavior, and device-clock assumptions before changing SQLite code.
-- For native UI bugs, verify the affected behavior on Android. A web preview cannot prove native behavior.
+- For board or rule bugs, compare the input and result with the approved rule contract; inspect validation, ordering, and defined edge cases without inferring tile mechanics.
+- For repeated-input or UI bugs, trace the affected input to the visible result using the architecture and target that actually exist.
+- For storage bugs, first establish the current persistence contract and implementation. Do not infer save, restore, or synchronization policy from a local-storage preference.
+- For target-specific bugs, verify on the intended target when available. Do not treat browser and native checks as interchangeable.
 
 ## Escalation
 

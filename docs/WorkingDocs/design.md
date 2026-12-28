@@ -1,27 +1,75 @@
-# Product Direction
+# MergeProduction — Product & Technical Direction
 
-This document records approved product decisions and open questions, not implementation claims. See [gameflow.md](gameflow.md) for source-confirmed behavior.
+> **Authority and status:** This page owns the known product direction, candidate technologies, architecture suggestions, and open product questions for MergeProduction. Only the items under **Known direction** are established. Candidates and suggestions are not decisions or implementation claims. See [gameflow.md](gameflow.md) for implementation status and source-confirmed behavior, [CONTEXT.md](CONTEXT.md) for agreed terms, and [the design-brief template](reboot-design-brief.md) for a non-authoritative worksheet.
 
-## Confirmed direction
+## Known direction
 
-- MySquashPlayer is a mobile-first, local-first, single-player Android squash career simulation.
-- Design for portrait phones first. Use Expo, React Native, TypeScript, Expo Router, React Native Paper, Zustand, and Expo SQLite.
-- Backend services, accounts, cloud sync, iOS, and web release are deferred without explicit approval.
-- This project is early development and not live. Old saves are intentionally unsupported: do not recover or translate them, or add save versions, migrations, legacy fallbacks, or compatibility layers. Read only the current save shape. Malformed or incompatible data must fail visibly or be deliberately reset, never silently replaced while retained.
-- **The Long Rally** is the approved product direction: a fictional, continuous squash career with a living shared tour, meaningful preparation and scheduling choices, persistent rivals and a chronological Rally Ledger. The [Long Rally brief](reboot-design-brief.md) describes the approved experience and intended MVP in detail; it is not evidence that these features are implemented. Where implementation differs, [gameflow.md](gameflow.md) describes the current game.
-- Time is player-driven through daily manual advances in a continuous calendar beginning 1 January 2026; no offline time passes. Weekly Plan, Competition and Review phases remain, with one focus choice per seven-day game week. Tournament windows are scheduled over dated game days, with application deadlines, admission/draw, qualifying and main-draw rounds each assigned explicit dates. Same-day hero matches interrupt progression; events remain week-aligned and seasons contain exactly 52 game weeks. Hero and NPCs share the tour and core rules. Preparation includes training, recovery and scouting; events use applications, rank-based admission, waitlists, qualifying where applicable, seeded knockout draws, byes and walkovers. A disclosed reserved place in a recurring free local event prevents financial dead ends. Fees and placement prizes form the initial economy.
-- Career, Circuit and People are the intended portrait-phone destinations. The player can inspect decisions, scores, draws, rankings, profiles and the Ledger; point, game and match progression present the same underlying match at different speeds. The personal courtside-notebook and modern-broadcast visual direction, accessibility, and offline interruption and resumption are described in the brief.
-- The initial three trainable skills (Technique, Movement and Composure) and starting profiles are **provisional**; expanded skills and the real match simulator design are deferred. Use a basic, replaceable simulation in the meantime: point odds use a simple provisional aggregate of the three skills so improvement can affect matches. Do not treat this as a final skill mapping or prescribe detailed skill relationships, advanced simulation, or final effects of energy or intent. Match intent may be presented as a clearly labeled placeholder; do not imply an unimplemented tactical effect or causal explanation.
-- Generate an initial ranking, then use primitive Elo-style rating changes based on match results for both hero and NPCs to test performance-driven ranking movement. Publish consistent ranking snapshots for admission, seeding and historical views. Elo constants are illustrative and subject to playtesting; the detailed ranking system, including its final model and rules, is deferred.
-- This is approved product direction, not a claim that the current loop, interface, simulator or ranking implementation matches every detail. Balance and implementation details require playtesting.
+- MergeProduction is a new mobile-first 2D merge game.
+- The working space is tiled; each tile can hold at most one item, and tiles may be empty. A 20×20 board is an example only, not a selected size or requirement.
+- Two or more identical items can merge into an item of a higher tier.
+- A user-provided colorful, dense square-tile board screenshot is inspiration only. It does not establish a final visual style or grant rights to reproduce or use any depicted art.
 
-## Code ownership boundaries
+These facts do not settle the board model, merge rules, platform, progression, or presentation. Those details remain open below.
 
-- Organize gameplay by domain. Deterministic operations and queries own business logic, validation and state transitions; cross-domain coordination orders operations without owning their detailed rules.
-- UI owns rendering, interaction, presentation formatting and presentation state. It consumes domain results and sends commands, not business calculations or validation.
-- Zustand and application coordination own runtime state, commands and save lifecycle orchestration. Persistence adapters own serialization, stored-data validation and storage access. Domain operations do not access persistence or UI.
-- Domain `*Constants.ts` files hold runtime catalogues, balance values and declarative configuration. `*Types.ts` files hold type declarations. `*Rules.ts` files, if used, contain declarative rule definitions only. None contains executable business operations, UI or persistence.
+## Candidate technology proposal
 
-## Open design questions
+The following are proposed candidates, not fixed choices, installed dependencies, or evidence of an existing application. Local-device persistence is preferred if persistence is adopted, but whether to persist and how remain open. Confirm platform and packaging needs before selecting implementation technologies.
 
-The real match simulator, final skill set and skill-to-match mapping, expanded skills, and detailed ranking system remain open. Rates, balance and the implementation details of the approved direction require playtesting. Longer-term career mechanics beyond the brief also remain open. See [gameflow.md](gameflow.md) for what is currently implemented.
+| Area | Candidate or preference | Status |
+|---|---|---|
+| Package management | pnpm | Proposed; no package manifest or installation is established. |
+| UI framework | React | Proposed; no UI or runtime target is established. |
+| Language | TypeScript | Proposed; no application source is established. |
+| 2D rendering and input adapter | PixiJS | Proposed; renderer choice and platform compatibility are unconfirmed. |
+| Runtime state | Zustand | Proposed; state ownership and command model are unconfirmed. |
+| Persistence | Local-device persistence is preferred. | Preference only; whether to persist, the underlying technology, format, save/load lifecycle, and recovery/failure behavior are open. |
+
+Supabase is a possible future service only if a concrete need is established. It is not part of the current proposal by default. Mobile-first describes the experience priority; it does not select a web or native target or packaging approach.
+
+## Suggested architecture boundaries
+
+These are transferable design suggestions, not approved module layouts or current implementation. Comparative research on the actual VisualIdle and ClickerChess projects supports separating renderer-independent game rules and state, Pixi display/input adapters, optional React UI, and deliberate local persistence. Those projects are references only; their code and behavior are not MergeProduction implementations.
+
+- **Game rules and state:** Keep board/item representations and game transitions independent of UI and rendering. Once rules are decided, make them deterministic and testable without a renderer. Do not place game rules in scene objects or UI components.
+- **Display and input adapter:** If PixiJS is selected, keep drawing, animation, and mapping physical input to game commands in an adapter. It should present game state rather than become the authority for game rules.
+- **Optional UI shell:** If React is selected, use it for surrounding interface and presentation. It need not own game calculations or dictate the runtime platform.
+- **Runtime coordination:** If Zustand is selected, use it for active application state and command coordination, not as the only definition of game rules or persistence policy.
+- **Persistence boundary:** If persistence is adopted, local-device storage is the preferred direction. Isolate storage and serialization behind a deliberate adapter, separate from game rules and presentation. The technology, save format, timing/lifecycle, recovery, and failure behavior are undecided.
+- **Verification:** Keep domain rules independently testable where practical. The test framework and verification targets have not been selected.
+
+No directory structure, save schema, input gesture, or target platform is prescribed here.
+
+## Open questions
+
+Resolve questions deliberately before treating a proposal as product behavior.
+
+### Board and merge rules
+
+- What board shape and size should the game use, and can the board change size? How and when do tiles become empty or occupied, and how do merges change occupancy?
+- How should a large tiled board remain understandable and operable on a phone?
+- What input gesture initiates or confirms a merge, and what feedback should it provide?
+- Which items count as identical, and which properties (if any) affect identity?
+- What group or adjacency rules determine which items may merge?
+- What happens to the input items, where does the resulting item go, and what happens if there is no suitable destination?
+- How are tiers named, created, and progressed?
+
+### Product loop and progression
+
+- What does the player work toward, and what are the core session loop and stopping points?
+- How are items produced or introduced, and what production/economy rules govern pacing and limits?
+- Is any time-based or offline progression intended?
+- What onboarding or help is needed, and how can it be skipped or revisited?
+
+### Mobile experience and visuals
+
+- Which platform(s), device classes, orientation(s), and packaging approach are intended?
+- What accessibility behavior is needed for touch, text scaling, assistive technology, color-independent cues, and motion?
+- What visual style, sound, animation, and feedback language should the game use?
+- What are the provenance, license, permissions, and attribution requirements for every reference and shipped asset?
+
+### Data and delivery
+
+- Should progress be persisted at all? If so, what technology, format, save/load lifecycle, and recovery/failure behavior are appropriate? The current preference is local-device persistence; no save implementation or policy is decided.
+- What data, if any, may leave the device, and what privacy/retention rules apply?
+- Is a backend needed at all? Consider Supabase only if a concrete future need justifies it.
+- What acceptance criteria, automated checks, and device checks will demonstrate the chosen behavior?

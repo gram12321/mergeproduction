@@ -1,6 +1,6 @@
 ---
 name: diagnose
-description: Use for an intermittent, performance-heavy, or otherwise difficult MySquashPlayer defect after baseline debugging has not isolated the cause.
+description: Use for an intermittent, performance-heavy, or otherwise difficult MergeProduction defect after baseline debugging has not isolated the cause.
 ---
 
 # Diagnose
@@ -11,14 +11,14 @@ Use a repeatable feedback loop to isolate hard defects. Start with `../systemati
 
 Prefer the narrowest reliable signal:
 
-1. A focused test for a game rule, simulation step, elapsed-time calculation, selector, or persistence adapter, if the repository provides a suitable test seam.
-2. A controlled fixture or replay of the affected game state.
-3. Runtime logs and a focused Android device or emulator interaction path.
-4. A physical Android-device reproduction at a meaningful checkpoint.
-5. A small benchmark/profiler measurement for repeated input, rerenders, SQLite writes, or simulation performance.
+1. A focused test for an approved board rule, state transition, derived result, or storage boundary, if the repository provides a suitable test seam.
+2. A controlled fixture or replay of the affected input and game state.
+3. Runtime logs and a focused interaction path in the environment that reproduces the symptom.
+4. A reproduction on the intended target when the behavior is target-specific and that target is available.
+5. A small benchmark/profiler measurement for repeated input, rendering, state updates, storage, or computation.
 6. `git bisect` only when a known commit range and automated feedback loop exist.
 
-Do not use Expo web or browser DOM automation as proof of native Android behavior.
+Verify the target that actually matters. A browser check does not establish native behavior, and a native check does not establish browser behavior.
 
 ## Investigation
 
@@ -28,10 +28,10 @@ Do not use Expo web or browser DOM automation as proof of native Android behavio
 4. Convert the minimized real failure into a failing regression test when a valid test seam exists.
 5. Fix the root cause, rerun the original loop, and report actual evidence and any remaining gap.
 
-## Project Focus
+## MergeProduction Focus
 
-Check likely ownership boundaries first: stale or derived state, repeated-input behavior, simulation ordering, elapsed-time policy, rounding/caps, Zustand selector churn, and save boundaries. Keep UI rendering, game rules, runtime state, and SQLite adapters separate while diagnosing.
+Check the current source and approved contract for stale or derived state, input ordering, rule validation, result calculation, state updates, and persistence boundaries if persistence exists. Do not infer tile rules, a state library, or save behavior from examples. Keep UI/input, game rules, runtime state, and persistence responsibilities separate only where the actual architecture establishes those boundaries.
 
 ## Stop Conditions
 
-If no reliable loop can be created, report what was tried and ask for the needed device state, recording, logs, or permission for temporary instrumentation. Do not guess a fix from an unverified theory.
+If no reliable loop can be created, report what was tried and ask for the needed reproduction environment/state, recording, logs, or permission for temporary instrumentation. Do not guess a fix from an unverified theory.

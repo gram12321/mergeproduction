@@ -5,12 +5,13 @@ description: Use when two or more independent development, research, documentati
 
 # Dispatching Parallel Agents
 
-Use parallel agents to shorten independent development or research work. The primary agent remains responsible for decomposition, integration, verification, and the final result.
+Use parallel agents to shorten independent development or research work when the host and applicable instructions permit it. The primary agent remains responsible for decomposition, integration, verification, and the final result.
 
 ## When To Use
 
-Follow the project router's orchestration default, subject to user and host constraints. Use this parallel workflow when all of these are true:
+Follow the current project router's orchestration guidance, subject to user authorization and host/tool constraints. Use this parallel workflow when all of these are true:
 
+- Agent delegation is permitted and available.
 - At least two tasks are genuinely independent.
 - Each task has a bounded goal and a clear output.
 - Each implementation task has exclusive file ownership.
@@ -18,14 +19,14 @@ Follow the project router's orchestration default, subject to user and host cons
 
 Good candidates:
 
-- Independent research on Expo, React Native Paper, SQLite, or Supabase options.
+- Independent research on named technical options that the user has asked to evaluate; keep recommendations distinct from approved decisions.
 - Separate read-only audits of unrelated documentation or subsystems.
 - Independent design proposals for distinct game systems.
 - Implementation slices with non-overlapping files after interfaces and ownership are already defined.
 
 ## Do Not Use
 
-These conditions limit concurrent implementation, not the router's requirement to delegate a non-trivial task. When implementation cannot be split, assign a bounded read-only investigation or independent review.
+Do not force parallel work for a trivial lookup or one-read task, or split work that has no independent outcomes. If substantial work needs orchestration but cannot be split into independent implementation, assign a bounded read-only investigation or review only when delegation is authorized and available; otherwise report the limitation and proceed within the assigned scope. If host policy does not permit delegating a short review, keep it with the primary agent; never route around that restriction.
 
 - Requirements, interfaces, terminology, or architecture are still being decided.
 - Tasks edit the same files, database schema, router, shared types, or package configuration.
@@ -38,8 +39,9 @@ These conditions limit concurrent implementation, not the router's requirement t
 2. State file ownership, interfaces, constraints, and expected output for each agent.
 3. Give research agents read-only scopes and ask for evidence, trade-offs, and a recommendation.
 4. Give implementation agents exclusive files and prohibit unrelated refactors, commits, package changes, and edits outside their scope.
-5. Run the agents concurrently only after verifying that their scopes do not overlap.
-6. Review every result, reconcile conclusions or contracts, inspect the combined diff, and run the smallest relevant integration verification.
+5. Confirm that the host supports delegation and that the caller is authorized to launch agents; do not claim an assignment was delegated if it was not.
+6. Run agents concurrently only after verifying that their scopes do not overlap.
+7. Review every result, reconcile conclusions or contracts, inspect the combined diff, and run the smallest relevant integration verification.
 
 ## Agent Prompt Template
 
@@ -71,6 +73,6 @@ Constraints:
 
 ## Example
 
-For a research pass, delegate one agent to evaluate Expo SQLite save patterns and another to evaluate React Native Paper component coverage. Both return evidence and recommendations; the primary agent makes the stack or architecture decision afterward.
+For a substantial, user-approved tile-merge feature with settled rules and interaction contracts, one agent could own the rule-side implementation and its domain tests while another owns the separate input/presentation slice and its UI tests. After inspecting the repository, give each exact, disjoint files; neither scope may include shared contracts or depend on the other's result. Both follow the approved brief, and the primary agent integrates and verifies the combined work. Do not delegate a one-read check or short review when the host disallows it.
 
-For implementation, delegate a documented game-economy module and a separate read-only documentation audit only when they share no files or contracts.
+For implementation, delegate only slices with settled contracts and exclusive file ownership. Do not split work around undecided tile rules, delivery targets, or persistence semantics.

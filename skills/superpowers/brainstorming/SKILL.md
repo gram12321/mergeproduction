@@ -1,6 +1,6 @@
 ---
 name: brainstorming
-description: Use when the user asks to explore MySquashPlayer squash career, progression, UX options, or other unclear product requirements before implementation.
+description: Use when the user asks to explore MergeProduction tile-merge design, interaction, progression, or other unresolved product requirements before implementation.
 ---
 
 # Brainstorming
@@ -10,27 +10,30 @@ Explore a product decision with the user before implementation. This is an expli
 ## Use When
 
 - The user asks for ideas, alternatives, trade-offs, or a design discussion.
-- A game mechanic, progression rule, economy rule, mobile interaction, or persistence policy is unclear enough that coding would guess at product behavior.
+- A tile-merge rule, interaction, progression system, persistence policy, delivery target, or integration need is unclear enough that coding would guess at product behavior.
 
 ## Do Not Use When
 
 - The user has asked for a narrow, clear implementation or documentation edit.
-- The answer is already established in `docs/WorkingDocs/` or current code.
+- The answer is already established in a current authoritative document or source.
 
 ## Workflow
 
 1. Read repository instructions and the smallest relevant current design or rule context, if present.
-2. State the decision being explored and confirmed constraints: native Android target, Expo/React Native stack, local-first state, and no assumed backend.
+2. Separate confirmed decisions, proposals, and open questions.
+   - MergeProduction is a tile merge game, but its exact board mechanics are not established here.
+   - Treat pnpm/React/TypeScript/PixiJS/Zustand as proposed rather than approved.
+   - Local persistence is preferred; save policy, native versus browser delivery, and Supabase remain undecided.
 3. Ask only the questions that cannot be answered from the repository. Ask one at a time when a choice materially changes the outcome.
 4. Present the smallest useful set of options with player impact, implementation impact, and a recommendation.
-5. Record durable approved decisions in the current design authority when requested or appropriate; record mechanics, formulas, state transitions, and saves in their owning documents.
-6. Do not implement, commit, create implementation plans, or use browser mockups unless the user asks for that work. Follow the project router's subagent and task-tracker requirements during non-trivial design work; delegation does not itself authorize implementation.
+5. Record durable approved decisions in their current owning document when requested or appropriate. Do not turn a proposal or brainstorm into an implementation claim.
+6. Do not implement, commit, create implementation plans, or use browser mockups unless the user asks for that work. Follow applicable project orchestration requirements for substantial work when the host permits them; do not force delegation or a tracker for a trivial lookup or one-read task.
 
 ## Design Checks
 
-- Do not invent career mechanics, progression, finances, monetization, or offline rules before the user approves them.
-- Keep portrait-phone interaction, touch feedback, accessibility, and repeated-tap responsiveness in scope for UI decisions.
-- Keep formulas deterministic and game rules independent from UI and persistence.
+- Do not invent board mechanics, tile values, merge outcomes, progression, monetization, save behavior, or offline rules before the user approves them.
+- Include accessibility, input feedback, and repeated-input responsiveness when relevant to the chosen delivery target.
+- Keep rules and UI, runtime state, and persistence responsibilities distinct where the actual design requires it; do not prescribe a framework or storage provider.
 - State unresolved choices explicitly rather than filling them with assumptions from unrelated projects.
 
 ## Output

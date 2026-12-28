@@ -1,98 +1,65 @@
 ---
 name: mobilegamedev-gram
-description: Use as the default MySquashPlayer project router for squash career game design, Android implementation, local persistence, documentation, and verification.
+description: Default MergeProduction router for research, product decisions, mobile merge-game UX, implementation, documentation, and verification.
 ---
 
-# MySquashPlayer Project Router
+# MergeProduction Project Router
 
-This router sets project boundaries and makes orchestration the default workflow: research relevant context thoroughly, maintain a task document, delegate, integrate and verify. Select specialist skills as needed; use small-steps only for trivial isolated work. MySquashPlayer is a squash career simulation intended for local-first Android play. Keep product decisions separate from implementation facts; do not turn an idea, plan, or predecessor example into an implemented feature.
+Use this existing router for MergeProduction work. Read [AGENTS.md](../../AGENTS.md) first; it is the canonical project authority. This skill routes work and does not establish product decisions or implementation status.
 
-## Approved Product Direction
+## Project authorities and evidence
 
-Read [design.md](../../docs/WorkingDocs/design.md) for the approved product, technology, save, and release decisions. This router provides task routing and engineering conventions; it is not a second source for those decisions or for implementation status.
+- The project is a new 2D mobile-first merge game. Each tile can hold at most one item; tiles may be empty. Two or more identical items can merge into a higher-tier item; 20×20 is illustrative only. Do not infer exact board dimensions, merge mechanics, input gestures, progression, packaging, platform, or persistence from that seed.
+- [design.md](../../docs/WorkingDocs/design.md) owns product decisions and open questions. [gameflow.md](../../docs/WorkingDocs/gameflow.md) owns source-confirmed implementation status. [PROJECT_INFO.md](../../docs/WorkingDocs/PROJECT_INFO.md) owns confirmed repository layout and commands.
+- [visual-design.md](../../docs/WorkingDocs/visual-design.md) is supplemental guidance for visual direction, art assets, and provenance. Product decisions remain in `design.md`.
+- pnpm, React, TypeScript, PixiJS, and Zustand are candidates, not proof of an approved or installed stack. Local-device persistence is preferred, but its technology is undecided. Keep Supabase/backend guidance dormant unless a concrete future need receives explicit approval.
+- Do not carry predecessor-project decisions or implementation into this project. A plan or visual reference is not implementation evidence; verify behavior in current source and appropriate tests or device checks.
 
-## Ownership Rules
+## Research and navigation
 
-- Keep React Native UI focused on rendering and user interaction. UI sends commands and displays results; it does not own economy rules, validation, calculations, or persistence orchestration.
-- Keep deterministic game rules and derived outcomes in pure TypeScript modules that can be understood and checked outside the UI.
-- Keep Zustand responsible for active runtime state and Expo SQLite responsible for deliberate local persistence. Keep their adapters separate from UI and rules.
-- Put code-owned domain catalogues, balance values, and deterministic configuration in the owning domain's named `*Constants.ts` module. Keep technical details local to the module that owns them.
-- Current product decisions, including the save policy, are recorded in [design.md](../../docs/WorkingDocs/design.md).
-- Do not introduce backend, cloud sync, accounts, iOS, or web release without explicit approval.
-- Do not assume routes, barrels, directories, schemas, test frameworks, or scripts before inspecting the current repository.
+For substantive work, read the relevant current owner documents and inspect the actual checkout before proposing files, commands, dependencies, SDKs, or implementation claims. Separate approved decisions, unresolved questions, plans, and source-backed behavior. Research the relevant area rather than unrelated project history.
 
-## Session Context and Evidence
+If `graphify-out/graph.json` and an already available Graphify tool are present, Graphify may be used as optional navigation for cross-file questions. Verify its results against current source. Do not install Graphify, silently use hosted/external services, claim automatic hooks or document synchronization, or block work when it is unavailable; use ordinary repository search instead.
 
-For non-trivial work, conduct extensive research into the task's relevant context before making recommendations or edits. Start with repository instructions and the project overview, then investigate applicable approved design decisions, domain rules, documentation, source, tests, and history as the task warrants. Follow the delegation requirement below; context research is one suitable assignment. Give each subagent a bounded area and ask for evidence, gaps, and relevant file references. The orchestrator synthesizes those findings and checks primary sources before relying on them. Research broadly within the relevant problem area, not indiscriminately across unrelated parts of the repository. Use glossaries and relationship maps when they help; never treat stale documents, plans, or graph results as current authority without verification.
+## Mobile interaction and quality
 
-When planning or reporting, distinguish:
+- Design for mobile use without assuming a specific OS, orientation, packaging target, board size, or gesture.
+- Make controls touch-usable; provide accessible labels and feedback that does not depend on color alone; consider readable text, safe areas, resizing, and reduced motion.
+- Keep repeated board interactions responsive and avoid unnecessary rendering or persistence work. Measure against the chosen runtime instead of assuming a particular renderer or device behavior.
+- Keep merge rules independent of UI/rendering if React or PixiJS is adopted. React/Pixi are presentation/rendering layers, not authorities for game rules.
 
-- **Decision:** approved product behavior or constraint.
-- **Plan:** intended work that is not yet implemented.
-- **Implementation evidence:** behavior supported by current source, tests, or a performed device check.
+## Orchestration and completion
 
-List only files and commands confirmed by the checkout. Prefer explicit commands/queries, clear domain ownership, and focused verification. Do not claim a feature or verification based only on a design document.
+- Nearly all substantive prompts should be orchestrated: research relevant context first and delegate most substantive work to bounded, independent subagent slices when it can be separated. Assign exclusive file ownership for concurrent edits; explicitly coordinate any shared contracts or files before concurrent work begins. Integrate contributions, verify, and complete the task. This is the default, not merely a suggestion.
+- Prefer GPT-6 Luna for suitable subagent work when available and permitted. Respect host/tool restrictions. Do not delegate a truly trivial isolated task or a single continuous trace that should be followed directly. If delegation is unavailable or prohibited, continue directly and report the material limitation; never claim delegation that did not occur.
+- Maintain a task-specific tracker for non-trivial work. When repository edits are in scope, use `plansandtasks/` unless explicit scope or host/tool restrictions forbid a repository tracker. For read-only research or review, use the host-provided session workspace rather than making project edits just for tracking; note if that workspace is unavailable. Trackers are not product authorities; respect explicit exclusions. Do not use the superseded `docs/WorkingDocs/plans/` path.
+- Check that each specialist skill file exists before following it. If a separately authored game-specific skill is not yet available, continue with this router and report the gap rather than claiming it was used.
 
-## Codebase Graph (Graphify)
-
-- For cross-file behavior, dependency paths, callers, or architecture questions, use the existing `graphify-out/graph.json` when it is available. In Codex, invoke the project `graphify` skill (`$graphify`); for direct lookups use `python -m graphify query`, `path`, `explain`, `callers`, or `outline`.
-- Do not build or query the graph for a simple one-file lookup when normal source search is clearer. A graph is a navigation aid, not implementation authority: inspect the referenced source before making or reporting code changes.
-- After changing code, refresh an existing graph with `python -m graphify update .` when the CLI is installed. This is a local code-graph update and does not semantically refresh documents.
-- The repository's Graphify Git hooks also refresh the code graph after commit, checkout, merge, or rewrite. They do not update document semantics.
-- After meaningful documentation changes, refresh the document graph with `$graphify --update` in Codex. This may use assistant model context to interpret changed documents; do not silently substitute hosted Graphify or a third-party API backend.
-- If Graphify or its output is unavailable, continue with ordinary source search and state that the graph was not used. Do not block routine work on installing it.
-
-## Mobile Interaction
-
-- Design the portrait-phone experience first; adapt to larger screens deliberately.
-- Use touch-sized controls, safe areas, readable text, accessible labels, visible feedback, and status cues that do not rely on color alone.
-- Account for keyboard movement, text scaling, reduced motion, and interrupted foreground play where relevant.
-- Keep repeated input responsive and avoid unnecessary rerenders or persistence writes on every tap.
-- Define clock, pause/resume, and offline behavior as product decisions before implementing time progression or catch-up.
-- Verify native Android behavior on an appropriate device or emulator when a meaningful UI or interaction change requires it. A web preview cannot prove native behavior.
-
-## Specialist Routing
+## Specialist routing
 
 | Work | Skill | Trigger |
 |---|---|---|
-| Trivial isolated task | `../toolsskills/small-steps/SKILL.md` | Only work too small for subagents. |
-| Product/economy/UX exploration | `../superpowers/brainstorming/SKILL.md` | The user asks for options or a product choice is unresolved. |
+| Trivial isolated task | `../toolsskills/small-steps/SKILL.md` | Only work too small to benefit from orchestration. |
+| Product or interaction options | `../superpowers/brainstorming/SKILL.md` | The user asks for options or needs a decision among unresolved choices. |
 | Approved multi-step plan | `../superpowers/executing-plans/SKILL.md` | A written plan is approved for execution. |
 | Difficult defect | `../superpowers/systematic-debugging/SKILL.md` | A bug, regression, or failed check needs diagnosis. |
-| Deep/intermittent defect | `../superpowers/diagnose/SKILL.md` | The ordinary debugging loop cannot isolate it. |
-| Test-first work | `../superpowers/tdd-gram/SKILL.md` | The user requests TDD or a fail-first cycle is appropriate. |
-| TypeScript/game logic/state/persistence | `../best-practices/js-ts-best-practices/SKILL.md` | The change touches those implementation areas. |
+| Deep or intermittent defect | `../superpowers/diagnose/SKILL.md` | The ordinary debugging loop cannot isolate it. |
+| Test-first change | `../superpowers/tdd-gram/SKILL.md` | The user requests TDD or a fail-first cycle is appropriate. |
+| TypeScript implementation | `../best-practices/js-ts-best-practices/SKILL.md` | TypeScript is selected and the task changes code, state, or persistence. |
 | Architecture review | `../superpowers/improve-codebase-architecture/SKILL.md` | The user requests an architecture review or focused cleanup. |
-| Approved Supabase work | `../best-practices/supabase-best-practices/SKILL.md` | A concrete backend need has explicit approval. |
-| Skill/package conventions | `../toolsskills/writeskills-gram/SKILL.md` | Creating, editing, or verifying skills. |
-| Documentation maintenance | `../toolsskills/documentation-maintenance/SKILL.md` | Creating, revising, moving, or cleaning project docs. |
+| Merge-board UX | `../best-practices/merge-board-ux/SKILL.md` | Board layout, input, feedback, accessibility, or merge readability is in scope. |
+| 2D game art | `../best-practices/2d-game-art/SKILL.md` | Visual language, 2D assets, or art production is in scope. |
+| Pixi 2D rendering | `../best-practices/pixi-2d/SKILL.md` | Evaluate or prototype PixiJS as a candidate renderer, or work on an implementation that uses it. Before relying on APIs or adding dependencies, verify the chosen stack and exact PixiJS version in the current checkout; if they are not established, do not assume them or install anything. |
+| Approved Supabase work | `../best-practices/supabase-best-practices/SKILL.md` | Dormant unless a concrete backend need has explicit approval. |
+| Documentation maintenance | `../toolsskills/documentation-maintenance/SKILL.md` | Project documentation is created, revised, moved, or cleaned. |
+| Skill authoring | `../toolsskills/writeskills-gram/SKILL.md` | A local skill is created, edited, or verified. |
 | Behavior-preserving code cleanup | `../toolsskills/code-cleanup/SKILL.md` | The user requests scoped code cleanup or simplification. |
+| Parallel agent workflow | `../superpowers/dispatching-parallel-agents/SKILL.md` | Independent delegated slices need coordination. |
 
-Use one matching specialist workflow unless the task genuinely needs more. For independent parallel work, follow `../superpowers/dispatching-parallel-agents/SKILL.md` alongside the orchestration rules below.
+Use one matching specialist workflow unless the task genuinely needs more. Never introduce a backend, runtime, renderer, or dependency merely because a related skill exists.
 
-## Orchestration and Completion
+## Verification and delivery
 
-Apply this workflow to every non-trivial task, including research, review, documentation, skill changes, coding and testing. A single isolated lookup or tiny edit is trivial. Do not downgrade a task merely to avoid delegation or a tracker. Any not trivial task of research, coding, review, documentation, or testing must be done by subagents. The orchestra agent should not perform substantive work directly but should coordinate, integrate, and verify subagent contributions.
-
-**Explicit delegation request:** This project instructs the agent to spawn at least one subagent for every non-trivial task. The user does not need to repeat that request in each prompt. If a host instruction permits delegation when applicable project instructions explicitly request it, this instruction satisfies that condition. Read any exception in full before concluding that delegation is prohibited; do not confuse a default against proactive delegation with an unconditional ban.
-
-1. Before substantive work, identify the requested deliverable and completion checks. Create and maintain a `task.md` Markdown tracker with tasks, owners, status, results/blockers, integration, and verification. Use a task-specific session workspace when available; otherwise create a task-specific directory under `docs/WorkingDocs/plans/` for work permitting repository edits, or use a temporary location outside the repository for read-only work. Do not overwrite another task's tracker. Record why a tracker cannot be created if the environment prevents it.
-2. Most task should start by spawing research subagents. Spawn enough subagents to get a extensive research on current relevant context in codebase.  
-   - Assign each subagent a specific area of the codebase or documentation to investigate, ensuring coverage without overlap.
-   - Ensure each subagent has a clear deliverable and exclusive edit ownership for its assigned slice.
-3. Record each assignment and its result in the tracker and keep it current as results arrive. Review delegated changes against primary sources, integrate them, and perform focused verification. A subagent's report is not completion evidence by itself.
-4. Before the final response, compare the result with every authorized deliverable and verification item. Continue outstanding work instead of ending at a plan, interim summary, time pressure, or a request for permission already granted. If genuinely blocked, complete independent work and report the exact blocker and unfinished items. Do not claim completion for unverified work.
-
-The user-facing agent is the orchestrator: assign non-overlapping edit ownership, integrate and review results, and verify the outcome. Trivial isolated tasks need no delegation unless the user explicitly requests it. For subagents, default to GPT-6.0 Luna when available and permitted. Use GPT-6.1 Terra for advanced or complex work when available and permitted. In general, prefer a cheaper available model when it is sufficient for the assigned task, but do not assign advanced coding or reasoning work to a model unlikely to handle it adequately. Respect host model availability and restrictions; report a material delegation limitation rather than blocking the task.
-
-The tracker is a working record, not product authority; avoid committing it unless requested or genuinely useful as a task record.
-
-Complete all authorized work without repeatedly asking permission or stopping at a partial result. Ask only when essential human input, authorization, or intervention is actually required; proceed with independent work meanwhile. Do not treat an unapproved expansion as authorized, and respect explicit limits on external or irreversible actions.
-
-## Documentation and Verification
-
-- Keep approved product decisions in the current design authority and implementation status in the current project/status authority, when those documents exist.
-- Keep game rules, formulas, timing, state ownership, and save lifecycle with their domain authority, when present. Avoid duplicating detailed rules across documents.
-- Use the smallest verification that proves the changed behavior. First confirm the relevant command or test exists; report only checks actually run.
-- For documentation or skill edits, check local links and stale product references. Use `git diff --check` when appropriate; do not run broad tests for text-only changes.
-- Do not commit, push, launch a development server, create a release build, or run broad verification unless explicitly requested or clearly required by the task.
+- Confirm available scripts and tools in the current `PROJECT_INFO.md` and checkout before running them. For code, use the smallest focused checks that cover changed behavior; do not run broad tests by default.
+- For documentation or skill changes, check local links, stale or duplicated claims, and `git diff --check` when available. Report only checks actually performed.
+- Do not install packages, start a development server, create a release build, or run broad verification unless explicitly requested or clearly required. Never commit, push, or merge without direct human authorization; follow the version-log requirement in `AGENTS.md` before an authorized commit or merge.

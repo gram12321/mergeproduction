@@ -1,20 +1,20 @@
 ---
 name: small-steps
-description: Use only for trivial isolated MySquashPlayer tasks too small for subagents, such as a single lookup or tiny edit.
+description: Use only for trivial isolated MergeProduction tasks too small for subagents, such as a single lookup or tiny edit.
 ---
 
 # Small Steps
 
 ## Purpose
 
-Make the smallest complete change for a trivial isolated task. This is not the default repository workflow; orchestration is the default.
+Make the smallest complete change for a trivial isolated task. This is not the default workflow for substantial work; follow the current router's orchestration guidance when applicable and permitted. A single lookup or one-read task does not require delegation.
 
-Small steps describe how to work, not a smaller deliverable: finish the entire authorized task. For non-trivial tasks, use the project router's orchestration workflow instead.
+Small steps describe how to work, not a smaller deliverable: finish the entire authorized task. For substantial tasks, use the project router's orchestration workflow when host/tool limits and the authorized scope permit it.
 
 
 ## Use When
 
-- The task is a trivial isolated lookup or tiny edit that is too small for subagents.
+- The task is a trivial isolated lookup or tiny edit that is too small to benefit from subagents.
 
 ## Do Not Use When
 
@@ -27,7 +27,7 @@ Small steps describe how to work, not a smaller deliverable: finish the entire a
 - Minimum implementation first.
 - Advise the user toward the smallest change that completes the request.
 - Complete the authorized task; do not stop for renewed permission when the user has already requested or approved the necessary work. Ask only when essential human input or authorization for an unapproved scope expansion is required, and continue independent work where possible.
-- Do not create formal plans or design docs for routine small-steps work. This does not prohibit a task tracker required by an orchestration workflow; use the appropriate workflow when the task is not small.
+- Do not create formal plans or design docs for routine small-steps work. A tracker or agent is needed only when applicable project instructions or the user require it; do not create one for a trivial isolated read.
 - Keep user feedback minimal: short status updates, blockers, and final result only.
 - Do not bundle opportunistic cleanup, refactors, renames, formatting churn, or "while here" improvements.
 

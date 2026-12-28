@@ -1,26 +1,23 @@
-﻿# MySquashPlayer
+# MergeProduction
 
-MySquashPlayer is a mobile-first, local-first, single-player Android game about building a career as a professional squash player.
+MergeProduction is an in-progress, mobile-first 2D tile merge game. Tiles may be empty, and each tile can hold at most one item. Two or more identical items can merge into an item of a higher tier. A 20 × 20 board is illustrative only, not a decided size.
 
-## Game direction
+This checkout contains documentation and skills setup, not an implemented game. There is no app, game source directory, package manifest, lockfile, or test suite, and no verified install, run, or test commands.
 
-The approved reboot direction is [The Long Rally](docs/WorkingDocs/reboot-design-brief.md); its [implementation plan](docs/WorkingDocs/plans/2026-12-26-long-rally-reboot.md) records intended scope and outstanding verification. The active implementation is a weekly offline career with tournament choices, a Rally Ledger, trainable provisional skills, a basic match simulator and provisional Elo rankings. See [gameflow.md](docs/WorkingDocs/gameflow.md) for source-confirmed behavior and verification limits.
+## Proposed direction
 
-## Development
+The likely stack is pnpm, React, TypeScript, PixiJS, and Zustand; this is proposed, not installed or implemented. Local-device persistence is preferred, with Supabase only if a concrete need arises. Delivery platform and packaging, detailed merge behavior, save implementation, and testing setup remain unresolved.
 
-The approved technology stack and project conventions are described in [AGENTS.md](AGENTS.md).
+Any supplied reference screenshot is inspiration only—not licensed art or a completed design.
 
-Install dependencies and start Expo with pnpm:
+## Project references
 
-```sh
-pnpm install
-pnpm start
-```
-
-Open the app on Android using the Expo development server and a compatible Expo Go installation, or run `pnpm android` with an Android device or emulator configured. Additional project commands and layout are listed in [PROJECT_INFO.md](docs/WorkingDocs/PROJECT_INFO.md).
-
-Run `pnpm test` for the Node-based core and runtime test suite, and `pnpm typecheck` for the TypeScript check. Storage tests stub Expo SQLite; they do not verify native SQLite integration or Android behavior. Device-level native verification for Long Rally remains outstanding.
-
-## Documentation
-
-Start repository work with [AGENTS.md](AGENTS.md) and the [project router](skills/mobilegamedev-gram/SKILL.md). The [documentation workflow](docs/WorkingDocs/documentation-workflow.md) describes document ownership, and [PROJECT_INFO.md](docs/WorkingDocs/PROJECT_INFO.md) provides the repository inventory and supplementary commands.
+- Start with [AGENTS.md](AGENTS.md) and the existing router path [skills/mobilegamedev-gram/SKILL.md](skills/mobilegamedev-gram/SKILL.md).
+- See [PROJECT_INFO.md](docs/WorkingDocs/PROJECT_INFO.md) for the confirmed repository inventory and future command placeholders.
+- Product decisions and open questions belong in [design.md](docs/WorkingDocs/design.md).
+- Use [gameflow.md](docs/WorkingDocs/gameflow.md) for source-verified implementation; no game implementation exists yet.
+- Follow the [documentation workflow](docs/WorkingDocs/documentation-workflow.md) for document ownership.
+- The [setup task list](plansandtasks/mergeproduction-setup/task.md) tracks this documentation and skills setup.
+- The [visual-design guide](docs/WorkingDocs/visual-design.md) is a fillable guide for visual direction, assets, and provenance—not an approved art direction.
+- The completed [comparative research snapshot](plansandtasks/mergeproduction-setup/research.md) records source evidence, not product decisions or implementation.
+- See the [Pixi 2D](skills/best-practices/pixi-2d/SKILL.md), [2D Game Art](skills/best-practices/2d-game-art/SKILL.md), and [Merge Board UX](skills/best-practices/merge-board-ux/SKILL.md) skills. They provide specialist guidance, not approval of a renderer or art direction.

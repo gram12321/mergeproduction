@@ -1,4 +1,4 @@
-# MySquashPlayer Code Review Template
+# MergeProduction Code Review Template
 
 Use this format for a self-review or an explicitly requested independent review.
 
@@ -32,4 +32,4 @@ Use this format for a self-review or an explicitly requested independent review.
 <Whether the reviewed target meets the stated requirements, plus any conditions.>
 ```
 
-Review the native mobile boundaries: UI versus game logic, Zustand runtime state, Expo SQLite persistence, deterministic simulation and time policy, touch interaction, and documentation accuracy. Separate approved decisions from planned or implemented behavior; do not infer a defect from unrelated project material.
+Review tile-merge behavior only against an approved rule contract. Check input/UI, game logic, state, persistence, and target-specific behavior against the actual source and current decisions; do not infer mechanics, save policy, delivery target, or technology approval from hypothetical examples. Separate approved decisions from planned or implemented behavior; do not infer a defect from unrelated project material.

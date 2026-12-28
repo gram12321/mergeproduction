@@ -6,17 +6,16 @@ Use this reference only during an explicitly requested architecture review.
 
 | Candidate | Useful outcome | Guardrail |
 |---|---|---|
-| UI-owned calculation | Move a deterministic rule into pure TypeScript | Keep UI responsible for input and rendering only. |
+| UI-owned calculation | Move an approved rule into a testable domain owner | Keep presentation focused on input and rendering where that boundary exists. |
 | Duplicated formula | Create one named game-rule function or balance value | Do not create a generic framework around one use. |
-| Derived state stored twice | Derive it through a selector or view-model helper | Preserve a clear runtime source of truth. |
-| SQLite calls in UI/state logic | Move them to a narrow persistence adapter | Define the deliberate save and restore boundary. |
+| Derived state stored twice | Derive it through the current state/view-model mechanism | Preserve a clear source of truth without assuming a state library. |
+| Storage calls mixed into UI or rule logic | Move them behind a narrow storage boundary when the approved design calls for one | Define save and restore behavior before changing its owner. |
 | Large mixed-responsibility module | Split by real UI, rule, state, or persistence ownership | Do not split merely by line count. |
 
 ## External Boundaries
 
-- Expo SQLite is a local persistence boundary. Keep it behind a focused adapter and test game rules without it.
-- Android/device APIs are external boundaries. Isolate them only when their behavior must be substituted or tested separately.
-- Supabase is not a current boundary. Do not design adapters, schemas, or sync layers for it unless the user approves a cloud feature.
+- Treat storage and platform APIs as boundaries only when they exist in the current implementation or approved design; isolate them when substitution or focused testing has a concrete benefit.
+- Hosted services and synchronization are undecided. Do not design provider adapters, schemas, or sync layers without an approved need.
 
 ## Review Question
 

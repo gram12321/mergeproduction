@@ -1,6 +1,6 @@
 ---
 name: tdd-gram
-description: Use for approved MySquashPlayer behavior changes, bug fixes, or refactors when the user requests TDD or a fail-first test cycle is practical.
+description: Use for approved MergeProduction behavior changes, bug fixes, or refactors when the user requests TDD or a fail-first test cycle is practical.
 ---
 
 # TDD Gram
@@ -9,7 +9,7 @@ description: Use for approved MySquashPlayer behavior changes, bug fixes, or ref
 
 Test first. Watch it fail for the expected reason. Implement only enough code to pass. Refactor only while green.
 
-Use for game-rule, simulation, persistence, state, and behavior changes when a focused test seam exists. Ask the human before applying it to throwaway prototypes, generated code, config-only changes, or truly untestable native setup. Exploration is allowed, but throw it away before starting TDD.
+Use for game-rule, simulation, persistence, state, and behavior changes when a focused test seam exists. Ask the human before applying it to throwaway prototypes, generated code, config-only changes, or truly untestable platform-specific setup. Exploration is allowed, but throw it away before starting TDD.
 
 Iron law: no production behavior without a failing test first. Code written first is not trusted; delete it and reimplement from tests.
 
@@ -43,7 +43,7 @@ Good tests read like specifications:
 - Clear name, one logical assertion, stable under internal refactor.
 - Bug fixes start with a regression test.
 
-Example: "does not accept an action when its required funds are unavailable" calls a public game command and asserts unchanged state plus the expected result.
+Hypothetical example (only if the approved rules define such a case): given an input specified as rejected, assert that the command returns the contract's rejection result. The contract, not this skill, defines which inputs are rejected.
 
 Bad tests reveal implementation:
 

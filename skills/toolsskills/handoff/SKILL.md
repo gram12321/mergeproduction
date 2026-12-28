@@ -33,7 +33,7 @@ Suggest relevant next-session skills when useful, especially `../../mobilegamede
 1. Determine what the next session is meant to do. If the user passed arguments, treat them as that focus.
 2. Write only the context needed to resume; reference existing artifacts by path instead of duplicating them.
 3. Include verification status, blockers, and exact next steps.
-4. Present the handoff in the response by default. Create `docs/WorkingDocs/handoffs/<topic>.md` only when the user requests a durable file.
+4. Present the handoff in the response by default. Create a durable file only when the user requests one; use the repository-root `plansandtasks/` area for a task-related handoff when appropriate, or use the location the user names.
 5. Report the handoff location when a file was requested.
 
 ## Handoff Shape

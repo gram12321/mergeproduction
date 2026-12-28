@@ -1,27 +1,17 @@
 # Shared Context
 
-This glossary owns agreed terminology, not mechanics. See [design.md](design.md) for decisions and [gameflow.md](gameflow.md) for implemented behavior.
+This glossary records agreed terms only; it does not decide mechanics. [design.md](design.md) owns product direction and open questions, [gameflow.md](gameflow.md) owns source-confirmed behavior, and [the design-brief template](reboot-design-brief.md) is a place to develop proposals.
 
-| Term | Meaning |
-|---|---|
-| MySquashPlayer | This project and game. |
-| Local-first | Play and saves do not require a network service. |
-| Deterministic game rules | Identical explicit inputs and state produce identical results. |
-| Hero | The player-controlled career participant. |
-| NPC | A game-generated participant controlled by the simulation. |
-| Hometown | A player's selected or generated home city. The superseded daily game used it for tournament interest and venue advantage; Long Rally records it but does not currently use it in match resolution. |
-| Season | A 52-week period containing a scheduled set of tournaments. |
-| Draw | The ordered tournament bracket and its entrants. |
-| Main draw | The knockout stage whose winner is the tournament champion. |
-| Qualifying | Preliminary knockout paths that determine additional main-draw entrants. |
-| Application | A request to enter an event; it does not by itself guarantee admission. |
-| Bye | An advance to the next round without playing a match. |
-| Waitlist | Eligible applicants awaiting an available tournament place. |
-| Game | One squash scoring unit, won by reaching at least 11 points with a two-point lead. |
-| Match | A contest between two players, won by taking three games. |
-| Ranking | An ordered list of tour participants. Long Rally currently orders players by provisional Elo rating; the superseded daily implementation used rolling ranking points. |
-| Elo rating | A provisional numeric rating adjusted after played Long Rally match results; not the final ranking design. |
-| Rally Ledger | Long Rally's chronological career record; current entries include focus, match outcomes/scores/energy changes, fees and prizes. |
-| Plan, Competition, Review | The three ordered checkpoints in a Long Rally career week. |
+| Term | Agreed meaning | Still unknown |
+|---|---|---|
+| MergeProduction | A new mobile-first 2D merge game. | Platform and packaging. |
+| Working space / board | A tiled space where gameplay takes place. A 20×20 board is an example only. | Shape, size, and phone presentation. |
+| Tile | A position in the tiled working space that may be empty or hold one item at most. | How and when occupancy changes, including merge outcomes. |
+| Item | The object held by a tile. | Item identity, properties, and catalogue. |
+| Identical items | Items that qualify together for a merge. | The identity/equality rule. |
+| Merge | Two or more identical items can become an item of a higher tier. | Input gesture, group/adjacency rule, consumption, result location, and feedback. |
+| Tier | A relative level in item progression; a merge produces a higher-tier item. | Names, catalogue, and progression rules. |
+| Mobile-first | Mobile use is the design priority. | Target platform, packaging, orientation, and layout behavior. |
+| Inspiration screenshot | A user-provided colorful, dense square-tile board image used for inspiration only. | Final art direction and any rights to reuse its art. |
 
-Add squash-specific terms as their meanings are agreed. Do not present proposals or examples as established terminology.
+Do not add proposed values or assumptions here as established terminology.
