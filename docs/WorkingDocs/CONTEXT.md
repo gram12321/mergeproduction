@@ -1,0 +1,27 @@
+# Shared Context
+
+This glossary owns agreed terminology, not mechanics. See [design.md](design.md) for decisions and [gameflow.md](gameflow.md) for implemented behavior.
+
+| Term | Meaning |
+|---|---|
+| MySquashPlayer | This project and game. |
+| Local-first | Play and saves do not require a network service. |
+| Deterministic game rules | Identical explicit inputs and state produce identical results. |
+| Hero | The player-controlled career participant. |
+| NPC | A game-generated participant controlled by the simulation. |
+| Hometown | A player's selected or generated home city. The superseded daily game used it for tournament interest and venue advantage; Long Rally records it but does not currently use it in match resolution. |
+| Season | A 52-week period containing a scheduled set of tournaments. |
+| Draw | The ordered tournament bracket and its entrants. |
+| Main draw | The knockout stage whose winner is the tournament champion. |
+| Qualifying | Preliminary knockout paths that determine additional main-draw entrants. |
+| Application | A request to enter an event; it does not by itself guarantee admission. |
+| Bye | An advance to the next round without playing a match. |
+| Waitlist | Eligible applicants awaiting an available tournament place. |
+| Game | One squash scoring unit, won by reaching at least 11 points with a two-point lead. |
+| Match | A contest between two players, won by taking three games. |
+| Ranking | An ordered list of tour participants. Long Rally currently orders players by provisional Elo rating; the superseded daily implementation used rolling ranking points. |
+| Elo rating | A provisional numeric rating adjusted after played Long Rally match results; not the final ranking design. |
+| Rally Ledger | Long Rally's chronological career record; current entries include focus, match outcomes/scores/energy changes, fees and prizes. |
+| Plan, Competition, Review | The three ordered checkpoints in a Long Rally career week. |
+
+Add squash-specific terms as their meanings are agreed. Do not present proposals or examples as established terminology.
