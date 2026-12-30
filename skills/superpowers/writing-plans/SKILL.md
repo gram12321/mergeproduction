@@ -28,4 +28,4 @@ Keep tasks small enough to review independently. Include commands only when the 
 
 Present the plan in the conversation by default. Save it only when the user asks for a durable plan; use the repository-root `plansandtasks/` area when appropriate or the location the user names. Do not revert to a superseded nested plan location.
 
-Review the plan against the approved goal for missing requirements, ambiguity, stack conflicts, and unowned persistence or time behavior before presenting it.
+Review the plan against the approved goal for missing requirements, ambiguity, stack conflicts, and unowned persistence or time behavior before presenting the completed plan. Ask only if a material unresolved decision makes the requested plan impossible to specify responsibly.

@@ -34,4 +34,4 @@ Check the current source and approved contract for stale or derived state, input
 
 ## Stop Conditions
 
-If no reliable loop can be created, report what was tried and ask for the needed reproduction environment/state, recording, logs, or permission for temporary instrumentation. Do not guess a fix from an unverified theory.
+If the issue cannot be reproduced with available signals, finish source inspection, focused static analysis, and any independent checks that remain useful; record what evidence is missing. Do not guess a fix from an unverified theory. Ask for a reproduction artifact or environment only when its absence blocks a specific next diagnostic; request temporary-instrumentation authorization only if it is outside existing permission.

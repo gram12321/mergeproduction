@@ -1,3 +1,3 @@
 interface:
   display_name: "Small Steps"
-  short_description: "Keep implementation narrow, avoid plans and major changes, and ask before DB or abstraction expansion."
+  short_description: "Complete the smallest requested change; avoid unnecessary plans, schema, dependencies, and abstractions."

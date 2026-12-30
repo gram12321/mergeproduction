@@ -24,7 +24,7 @@ Explore a product decision with the user before implementation. This is an expli
    - MergeProduction is a tile merge game, but its exact board mechanics are not established here.
    - Use [design.md](../../../docs/WorkingDocs/design.md) for the approved stack and persistence constraints; do not reopen decisions without a relevant request.
    - Detailed merge mechanics, the save shape and lifecycle, and remaining release choices may still be open.
-3. Ask only the questions that cannot be answered from the repository. Ask one at a time when a choice materially changes the outcome.
+3. Resolve questions from the repository and current authorities first. Group independent material open choices into one concise request with a recommended default for each; ask sequentially only when an answer determines the next question.
 4. Present the smallest useful set of options with player impact, implementation impact, and a recommendation.
 5. Record durable approved decisions in their current owning document when requested or appropriate. Do not turn a proposal or brainstorm into an implementation claim.
 6. Do not implement, commit, create implementation plans, or use browser mockups unless the user asks for that work. Follow applicable project orchestration requirements for substantial work when the host permits them; do not force delegation or a tracker for a trivial lookup or one-read task.

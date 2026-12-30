@@ -19,4 +19,4 @@ Use this reference only during an explicitly requested architecture review.
 
 ## Review Question
 
-For each proposed change, explain the current friction, smallest affected files, intended ownership, player or maintenance benefit, risk, and focused verification. Wait for the user's direction before a broad refactor.
+For each proposed change, explain the current friction, smallest affected files, intended ownership, player or maintenance benefit, risk, and focused verification. Complete refactoring already within the request; otherwise finish independent authorized work and present the broader proposal separately.

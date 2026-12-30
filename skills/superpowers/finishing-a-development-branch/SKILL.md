@@ -12,7 +12,7 @@ Git integration is user-controlled. Inspect first, state the available action an
 1. Inspect the current branch, worktree state, uncommitted changes, target branch, and relevant verification status with read-only Git commands.
 2. Run the smallest relevant verification available for the changed code; confirm that the needed tool and command exist first.
 3. State the exact requested action and its effect: keep, commit, merge, push, open a pull request, or discard.
-4. Require an explicit user instruction before any state-changing Git operation.
+4. Perform only the exact state-changing Git operation the user directly requested; a request for another Git action or for implementation/testing does not authorize adjacent changes. Keep the explicit post-target confirmation for destructive discard, delete, force-push, or force-delete operations.
 5. Before discarding or deleting a branch/worktree, list exact targets and require a clear confirmation after the list.
 
 ## Constraints

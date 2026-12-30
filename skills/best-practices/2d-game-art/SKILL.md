@@ -16,9 +16,9 @@ Use the owning product/design documents for approved mechanics, terminology, the
 
 ## Workflow
 
-### 1. Agree on a brief before making a set
+### 1. Establish a brief before making a set
 
-Fill in the brief with the design owner. Mark undecided items `OPEN`; do not turn an example, reference, or guess into an approval.
+Fill in the brief from the request and current design evidence. Mark undecided items `OPEN` and present a concise recommendation for material visual choices; do not turn an example, reference, or guess into an approval. Continue asset-independent preparation and any explicitly requested, clearly labeled prototype work.
 
 Treat the colorful square-cell screenshot supplied with this task as inspiration only: it is neither a licensed asset source nor an approved aesthetic. Use only high-level observations if useful; do not copy its assets, recognizable artwork, protected work, or exact visual composition.
 

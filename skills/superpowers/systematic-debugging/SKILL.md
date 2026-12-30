@@ -24,7 +24,7 @@ Find evidence for the root cause before changing behavior. A narrow fix is only 
 
 ## Escalation
 
-Use `../diagnose/SKILL.md` when the defect is intermittent, performance-heavy, or cannot be isolated with a normal focused loop. Seek approval for architectural changes, new dependencies, cloud changes, or broad refactors only when the necessary change is not already authorized; follow the project's explicit cloud constraints.
+Use `../diagnose/SKILL.md` when the defect is intermittent, performance-heavy, or cannot be isolated with a normal focused loop. Use the request and current project decisions as authorization for changes already in scope. Seek authorization only for an essential architectural change, dependency, cloud change, or broad refactor that exceeds that scope; continue diagnosis, local fixes, and independent verification meanwhile. Follow the project's explicit cloud constraints.
 
 ## Constraints
 

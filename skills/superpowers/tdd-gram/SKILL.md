@@ -9,7 +9,7 @@ description: Use for approved MergeProduction behavior changes, bug fixes, or re
 
 Test first. Watch it fail for the expected reason. Implement only enough code to pass. Refactor only while green.
 
-Use for game-rule, simulation, persistence, state, and behavior changes when a focused test seam exists. Ask the human before applying it to throwaway prototypes, generated code, config-only changes, or truly untestable platform-specific setup. Exploration is allowed, but throw it away before starting TDD.
+Use for game-rule, simulation, persistence, state, and behavior changes when a focused test seam exists and TDD was requested or is otherwise appropriate. Do not force a fail-first loop on throwaway prototypes, generated code, config-only changes, or setup with no meaningful test seam; use proportionate checks and continue without an extra confirmation. Exploration is allowed, but discard it only where it conflicts with the chosen test-first slice.
 
 Iron law: no production behavior without a failing test first. Code written first is not trusted; delete it and reimplement from tests.
 
@@ -17,7 +17,7 @@ Iron law: no production behavior without a failing test first. Code written firs
 
 Before coding:
 
-- Confirm the public interface and priority behaviors with the human.
+- Establish the public interface and priority behaviors from the request, approved design, existing callers, and tests. Continue with established behavior; ask only when an unresolved choice materially changes the public contract.
 - Use the project's domain language and current authoritative docs when they exist.
 - List observable behaviors, not implementation steps.
 - Design small, deep interfaces: few methods, simple params, complexity hidden inside.
@@ -83,8 +83,8 @@ Before claiming done:
 
 ## Red Flags
 
-"I'll test after", "manual testing is enough", "too simple to test", "keep code as reference", "spirit not ritual", "just this once", "mock it to be safe", or "testing is a follow-up" all mean stop and restart from a failing test.
+"I'll test after", "manual testing is enough", "too simple to test", "keep code as reference", "spirit not ritual", "just this once", "mock it to be safe", or "testing is a follow-up" are signals to check the affected behavior against the TDD scope. Restart that behavior slice from a failing test when its approved contract and a useful test seam exist; keep unrelated work and proportionate setup/configuration validation.
 
 ## Stuck
 
-Write the wished-for API, then the assertion. If setup is huge, add helpers or simplify the interface. If the behavior is unclear, ask the human which public outcome matters most.
+Write the wished-for API from the established contract, then the assertion. If setup is huge, add helpers or simplify the interface. First inspect the current design, callers, and tests; test settled outcomes and keep independent work moving. Ask only when the remaining public outcome cannot be inferred and blocks the requested behavior.

@@ -37,7 +37,7 @@ For project skill work, preserve existing repo routing, keep specialist skills o
 4. Add supporting files only for heavy reference, examples, templates, or deterministic scripts.
 5. Test with real or pressure scenarios.
 6. Revise only to fix observed failures, unclear triggers, missing context, or gaps.
-7. Present the draft and ask what is missing, unclear, too strict, or too detailed.
+7. Review the draft against the request for missing requirements, ambiguity, unnecessary restrictions, and excess detail; revise and validate it before delivery. Invite feedback with the completed result unless the user requested an intermediate review.
 
 ## Package Shape
 
@@ -108,7 +108,7 @@ If subagents or fresh-agent tests are unavailable, document that limitation and 
 
 Use bright-line rules only when compliance matters. Close loopholes explicitly: no hidden exceptions, no `spirit over letter` escape, no `just this once`.
 
-Capture recurring excuses in a rationalization table and add red flags that force the agent to stop. Use authority and commitment ethically to serve the user's goal. Avoid guilt, flattery, fake urgency, or manipulation.
+Capture recurring failure patterns with specific corrective actions and resume conditions. A red flag should trigger the narrowest applicable correction, not an unconditional halt. Pause for human input only when the correction requires a material decision, authorization, or unavailable evidence. Use authority and commitment ethically; avoid guilt, flattery, fake urgency, or manipulation.
 
 ## Anti-Patterns
 

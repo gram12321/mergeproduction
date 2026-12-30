@@ -46,7 +46,7 @@ If the minimum implementation appears to require any of these, assess whether it
 When authorization is genuinely needed, give the minimum viable suggestion:
 
 ```text
-This needs <major change> to satisfy the request. Minimum path: <one sentence>. Proceed?
+The remaining requested work needs <specific action> because <reason>. I completed <independent work>. This would <impact>; authorize <exact action> if you want me to continue past the current scope.
 ```
 
 ## Types And Abstractions
