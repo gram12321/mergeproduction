@@ -1,0 +1,8 @@
+{
+  "expo": {
+    "name": "MergeProduction",
+    "slug": "mergeproduction",
+    "userInterfaceStyle": "automatic",
+    "plugins": ["expo-router"]
+  }
+}

@@ -10,7 +10,7 @@ Write a concrete implementation plan only when the work is large, risky, cross-c
 ## Before Writing
 
 1. Read repository instructions, the approved goal, relevant current design/rule documents if present, and affected source that exists.
-2. Separate approved decisions from proposals and open questions. For MergeProduction, treat pnpm/React/TypeScript/PixiJS/Zustand as proposed, not approved; local persistence is preferred but the save policy is open; native versus browser delivery, exact board mechanics, and Supabase remain undecided unless current authority explicitly resolves them.
+2. Separate approved decisions from proposals and open questions. Read [design.md](../../../docs/WorkingDocs/design.md) for the approved stack, persistence constraints, and remaining product questions rather than copying an earlier proposal.
 3. List only verified existing files and necessary new files. Do not invent routes, package scripts, schemas, or test frameworks.
 
 ## Plan Shape

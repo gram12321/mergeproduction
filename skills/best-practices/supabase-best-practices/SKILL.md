@@ -1,11 +1,11 @@
 ---
 name: supabase-best-practices
-description: Use only for concrete Supabase/backend needs that are explicitly approved for MergeProduction. Do not imply an existing Supabase service or selected storage stack.
+description: Use only for concrete Supabase/backend needs that are explicitly approved for MergeProduction. Do not imply an existing Supabase service.
 ---
 
 # Supabase Best Practices
 
-Supabase is future and conditional, not an existing project service. Use it only when an explicitly approved concrete backend requirement needs it. Prefer local persistence when it meets the requirement; the persistence technology is undecided.
+Supabase is future and conditional, not an existing project service. Use it only when an explicitly approved concrete backend requirement needs it. The approved local persistence technology and constraints are recorded in [design.md](../../../docs/WorkingDocs/design.md).
 
 ## Use When
 

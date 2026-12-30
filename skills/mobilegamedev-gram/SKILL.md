@@ -12,7 +12,7 @@ Use this existing router for MergeProduction work. Read [AGENTS.md](../../AGENTS
 - The project is a new 2D mobile-first merge game. Each tile can hold at most one item; tiles may be empty. Two or more identical items can merge into a higher-tier item; 20×20 is illustrative only. Do not infer exact board dimensions, merge mechanics, input gestures, progression, packaging, platform, or persistence from that seed.
 - [design.md](../../docs/WorkingDocs/design.md) owns product decisions and open questions. [gameflow.md](../../docs/WorkingDocs/gameflow.md) owns source-confirmed implementation status. [PROJECT_INFO.md](../../docs/WorkingDocs/PROJECT_INFO.md) owns confirmed repository layout and commands.
 - [visual-design.md](../../docs/WorkingDocs/visual-design.md) is supplemental guidance for visual direction, art assets, and provenance. Product decisions remain in `design.md`.
-- pnpm, React, TypeScript, PixiJS, and Zustand are candidates, not proof of an approved or installed stack. Local-device persistence is preferred, but its technology is undecided. Keep Supabase/backend guidance dormant unless a concrete future need receives explicit approval.
+- The approved mobile stack and persistence technology are recorded in [design.md](../../docs/WorkingDocs/design.md). A dependency manifest is not proof of a functioning application. Keep backend, account, and cloud guidance dormant unless explicitly approved.
 - Do not carry predecessor-project decisions or implementation into this project. A plan or visual reference is not implementation evidence; verify behavior in current source and appropriate tests or device checks.
 
 ## Research and navigation
@@ -23,10 +23,10 @@ If `graphify-out/graph.json` and an already available Graphify tool are present,
 
 ## Mobile interaction and quality
 
-- Design for mobile use without assuming a specific OS, orientation, packaging target, board size, or gesture.
+- Design for mobile use without assuming an unapproved release OS, orientation, packaging target, board size, or gesture.
 - Make controls touch-usable; provide accessible labels and feedback that does not depend on color alone; consider readable text, safe areas, resizing, and reduced motion.
 - Keep repeated board interactions responsive and avoid unnecessary rendering or persistence work. Measure against the chosen runtime instead of assuming a particular renderer or device behavior.
-- Keep merge rules independent of UI/rendering if React or PixiJS is adopted. React/Pixi are presentation/rendering layers, not authorities for game rules.
+- Keep merge rules independent of React Native UI, rendering, and persistence. Presentation is not the authority for game rules.
 
 ## Orchestration and completion
 
@@ -49,7 +49,7 @@ If `graphify-out/graph.json` and an already available Graphify tool are present,
 | Architecture review | `../superpowers/improve-codebase-architecture/SKILL.md` | The user requests an architecture review or focused cleanup. |
 | Merge-board UX | `../best-practices/merge-board-ux/SKILL.md` | Board layout, input, feedback, accessibility, or merge readability is in scope. |
 | 2D game art | `../best-practices/2d-game-art/SKILL.md` | Visual language, 2D assets, or art production is in scope. |
-| Pixi 2D rendering | `../best-practices/pixi-2d/SKILL.md` | Evaluate or prototype PixiJS as a candidate renderer, or work on an implementation that uses it. Before relying on APIs or adding dependencies, verify the chosen stack and exact PixiJS version in the current checkout; if they are not established, do not assume them or install anything. |
+| Pixi 2D rendering | `../best-practices/pixi-2d/SKILL.md` | Dormant unless a PixiJS renderer is explicitly approved. Before relying on its APIs or adding dependencies, verify the exact approved version. |
 | Approved Supabase work | `../best-practices/supabase-best-practices/SKILL.md` | Dormant unless a concrete backend need has explicit approval. |
 | Documentation maintenance | `../toolsskills/documentation-maintenance/SKILL.md` | Project documentation is created, revised, moved, or cleaned. |
 | Skill authoring | `../toolsskills/writeskills-gram/SKILL.md` | A local skill is created, edited, or verified. |

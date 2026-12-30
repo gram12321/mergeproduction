@@ -1,18 +1,22 @@
 # Visual Design and Asset Brief
 
-> **Status:** Working template and research-informed guidance—not an approved art direction, implementation plan, or claim of shipped assets. Fill in proposals as proposals; move accepted product choices to [design.md](design.md), the authority for approved choices.
+> **Status:** Supplemental visual guidance and working template. Approved prototype choices are recorded in [design.md](design.md); this brief is not an implementation claim or approval of shipped assets.
 
 ## Scope and known boundaries
 
-Known direction: a mobile-first 2D merge game; each tile holds at most one item; two or more identical items produce an item of a higher tier. A 20 × 20 board is an example only. Palette, perspective, tile size, progression identities, UI style, accessibility target, supported packaging/device set, and visual budgets remain open.
+The approved prototype uses a warm bakery art direction, with grain, flour, and bread as its item identities; see [design.md](design.md#approved-prototype-decisions) for the decisions and board scope. Communicate the items with distinctive, readable silhouettes and markings, not color alone. Reduced-motion presentation must preserve essential state and action feedback. Detailed palette, perspective, tile size, UI style, accessibility target, supported packaging/device set, and visual budgets remain open.
 
-The proposed React, PixiJS, TypeScript, Zustand, and local-device persistence stack is not installed or implemented. No art, gameplay, application code, or tests are implemented; no assets are shipped. This brief does not authorize copying, tracing, recoloring, or shipping any reference image or asset.
+The approved mobile stack is recorded in [design.md](design.md). The provisional welcome screen is not implemented gameplay; no final game assets are shipped. This brief does not authorize copying, tracing, recoloring, or shipping any reference image or asset.
+
+## Prototype artwork
+
+The three 320 × 320 transparent PNGs in [`ui/art`](../../ui/art/) were drawn programmatically for this prototype on 2026-12-30. No external artwork or pixels from the reference were used. They are for prototype review; distribution approval is pending under the shipping gate below.
 
 ## Fillable art and presentation brief
 
 - **Brief owner / status / date:** [Fill in]
 - **Decision owners and review:** Product owner [name/date]; art owner [name/date]; accessibility and rights reviewers [name/date]. Record accepted product decisions in [design.md](design.md).
-- **Audience and intended feel:** [Fill in; proposal only]
+- **Audience and intended feel:** Warm bakery for the prototype; audience and further details open.
 - **Supported packaging, devices, orientation, and accessibility target:** [Open; decide before sign-off]
 - **Palette and semantic color roles:** [Open; include background, board, item, selection, warning, and text roles]
 - **Perspective, camera, tile geometry, and tile size:** [Open]
@@ -29,7 +33,7 @@ The proposed React, PixiJS, TypeScript, Zustand, and local-device persistence st
 
 Prototype the board at narrow-phone widths and with the intended text scaling before settling layout or item detail. Keep item identity, tier, selection, and actionable states readable without relying on color alone. Check that controls and board content remain distinguishable, tappable, and unobscured by device insets.
 
-**Large-board navigation is open.** Evaluate alternatives such as pan/scroll, pinch or stepped zoom, an overview with a focused detail view, or region navigation. These are options to compare, not selected gestures or requirements. The example board size does not imply a fixed viewport, tile size, or zoom model.
+**Large-board navigation beyond the prototype is open.** Evaluate alternatives such as pan/scroll, pinch or stepped zoom, an overview with a focused detail view, or region navigation. These are options to compare, not selected gestures or requirements. The prototype board size does not imply a fixed viewport, tile size, or zoom model for the broader game.
 
 ### Mobile review checklist
 
@@ -42,9 +46,9 @@ Prototype the board at narrow-phone widths and with the intended text scaling be
 
 ## Rendering and implementation guidance
 
-Keep merge rules and authoritative game state independent of the renderer. If PixiJS is selected, use it to present state and translate input into game commands; do not make display objects the authority for merge eligibility or outcomes. Keep asset identity/mapping separate from scene construction.
+Keep merge rules and authoritative game state independent of presentation and rendering. Presentation translates input into game commands; it is not the authority for merge eligibility or outcomes. Keep asset identity and mapping separate from presentation construction.
 
-PixiJS is only a proposed renderer. Select and pin a version before relying on its APIs, and use documentation for that exact version; the linked v8 pages are version-scoped references, not a project version decision. Recheck event/input, resize, asset loading/unloading, and renderer behavior when the version or target changes. Profile representative board and asset-loading scenarios on actual supported devices before setting budgets; record reproducible device/build evidence rather than assuming a desktop preview proves mobile performance.
+Recheck input, resizing, asset loading and unloading, and rendering behavior when the target or implementation changes. Profile representative board and asset-loading scenarios on actual supported devices before setting budgets; record reproducible device/build evidence rather than assuming a desktop preview proves mobile performance. PixiJS is not part of the approved stack; its historical references below do not authorize adopting it.
 
 ## Asset handoff and rights record
 
@@ -69,7 +73,6 @@ These are research examples, not MergeProduction requirements or asset licenses.
 
 - [VisualIdle, reviewed source snapshot](https://github.com/gram12321/visualidle/tree/ebf491817c6c0f8c6a753f76d0b661c23b38c521): its icon guidance and typed asset mapping are process inspirations only. Its copied CivIdle art is private-prototype-only and must not be reused.
 - [ClickerChess repository](https://github.com/gram12321/clickerchess) (reviewed local checkout revision: `c399b5e3ba58f74cf95832fc99387d68fd6f1e8a`): its 3D assets and 3D production workflow are not adopted.
-- Local context: [project overview](../../readme.md), [design authority](design.md), [design brief template](reboot-design-brief.md), and [implementation status](gameflow.md).
-- Proposed companion guidance (does not choose art direction): [2D game art](../../skills/best-practices/2d-game-art/SKILL.md), [Pixi 2D](../../skills/best-practices/pixi-2d/SKILL.md), and [merge-board UX](../../skills/best-practices/merge-board-ux/SKILL.md).
-- Official, version-scoped rendering references: [PixiJS v8 events](https://pixijs.com/8.x/guides/components/events), [assets](https://pixijs.com/8.x/guides/components/assets), and [performance tips](https://pixijs.com/8.x/guides/concepts/performance-tips).
+- Local context: [project overview](../../readme.md), [design authority](design.md), and [implementation status](gameflow.md).
+- Companion guidance (does not choose art direction): [2D game art](../../skills/best-practices/2d-game-art/SKILL.md) and [merge-board UX](../../skills/best-practices/merge-board-ux/SKILL.md). [Pixi 2D](../../skills/best-practices/pixi-2d/SKILL.md) and the official [PixiJS v8 events](https://pixijs.com/8.x/guides/components/events), [assets](https://pixijs.com/8.x/guides/components/assets), and [performance tips](https://pixijs.com/8.x/guides/concepts/performance-tips) are historical references only, not the approved renderer.
 - Accessibility references, not a selected conformance target: W3C WAI guidance on [contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and [use of color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html).

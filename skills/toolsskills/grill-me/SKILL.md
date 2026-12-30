@@ -26,7 +26,7 @@ Drive a rigorous design interview until the plan is precise enough to act on. Th
 
 Default repo router: `../../mobilegamedev-gram/SKILL.md`.
 
-This is non-default. Use it only when the user explicitly requests grilling or when the request is clearly a design interrogation. Keep conclusions aligned with current approved product decisions and authoritative documentation, when present. Respect the established preference for local persistence, while treating whether and how to save and its implementation policy as open. The proposed stack, delivery target, exact tile-merge rules, and Supabase remain undecided unless an authoritative source or explicit user decision settles them.
+This is non-default. Use it only when the user explicitly requests grilling or when the request is clearly a design interrogation. Keep conclusions aligned with current approved product decisions in [design.md](../../../docs/WorkingDocs/design.md); distinguish the approved stack and persistence constraints from remaining open delivery and game-design questions.
 
 ## Workflow
 

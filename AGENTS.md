@@ -7,9 +7,9 @@ This file is the sole canonical cross-environment project authority for MergePro
 - MergeProduction starts as a new 2D mobile-first merge game. Each tile can hold at most one item; tiles may be empty. Two or more identical items can merge into a higher-tier item. A 20×20 board is illustrative, not a requirement.
 - [design.md](docs/WorkingDocs/design.md) owns product decisions and open questions. [gameflow.md](docs/WorkingDocs/gameflow.md) owns source-confirmed implementation status. [PROJECT_INFO.md](docs/WorkingDocs/PROJECT_INFO.md) owns confirmed repository layout and commands. Check their current contents and the checkout; do not duplicate detailed product rules here.
 - [visual-design.md](docs/WorkingDocs/visual-design.md) is supplemental visual, art-asset, and provenance guidance. It does not replace or override `design.md` as the product-decision authority.
-- Exact board shape and size, interaction, merge mechanics, progression, persistence technology, runtime and platform, and packaging or delivery target remain undecided unless the current design authority says otherwise. Keep decisions, plans, and implementation evidence distinct.
-- pnpm, React, TypeScript, PixiJS, and Zustand are candidates, not an approved or necessarily installed stack. Local-device persistence is preferred, but the save technology is undecided. Supabase is only a conditional future option for an approved concrete need; keep backend, account, and cloud work dormant.
-- The current brief establishes no MergeProduction package manifest, game implementation, test suite, or commands. Verify the checkout before naming paths, dependencies, SDKs, scripts, or claiming behavior. Do not reuse predecessor-project decisions, implementation, documents, commands, or tests as current project facts.
+- Exact board shape and size, interaction, merge mechanics, progression, packaging, and delivery targets remain undecided unless the current design authority says otherwise. Keep decisions, plans, and implementation evidence distinct.
+- The approved mobile stack and persistence technology are recorded in [design.md](docs/WorkingDocs/design.md); installation alone is not evidence of implemented gameplay. Keep backend, account, and cloud work dormant unless explicitly approved.
+- Verify the checkout before naming paths, dependencies, SDKs, scripts, or claiming behavior. Do not reuse predecessor-project decisions, implementation, documents, commands, or tests as current project facts.
 - Never present a plan, mockup, or design note as implemented behavior. Support implementation claims with current source and appropriate test or device evidence.
 
 ## AI check
@@ -31,10 +31,10 @@ Use the number for scope and uncertainty, not confidence or effort: `1` is a sim
 
 ## Engineering and mobile quality
 
-- Do not assume a framework, runtime, directory layout, state model, persistence adapter, or board interaction before the current design and checkout confirm it.
-- If React and PixiJS are adopted, keep them responsible for presentation/rendering; keep merge rules and other domain operations independent of React and PixiJS. Keep presentation, domain behavior, runtime state, and persistence responsibilities separate as the chosen architecture allows.
+- Follow the approved framework and runtime in the current design; do not assume an unconfirmed directory layout, state model, persistence adapter implementation, or board interaction.
+- Keep React Native presentation, domain behavior, runtime state, and Expo SQLite persistence responsibilities separate. Merge rules and other domain operations must remain independent of UI and persistence.
 - Design mobile-first without inferring an operating system, orientation, packaging target, or particular gesture. Consider usable touch targets, accessible labels and feedback that is not color-only, readable text, safe areas and resizing, reduced motion, and responsive board performance.
-- Do not invent save formats, sync, migration/versioning policy, or backend needs. Prefer local-device persistence, but choose its technology only through an approved product decision.
+- Do not invent save formats, sync, or backend needs. Follow the early-development persistence constraints below; a concrete save implementation remains to be designed.
 
 ## Documentation, verification, and delivery
 

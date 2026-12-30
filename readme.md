@@ -2,22 +2,33 @@
 
 MergeProduction is an in-progress, mobile-first 2D tile merge game. Tiles may be empty, and each tile can hold at most one item. Two or more identical items can merge into an item of a higher tier. A 20 × 20 board is illustrative only, not a decided size.
 
-This checkout contains documentation and skills setup, not an implemented game. There is no app, game source directory, package manifest, lockfile, or test suite, and no verified install, run, or test commands.
+This checkout contains an early playable, session-only board prototype and focused domain tests. See [gameflow.md](docs/WorkingDocs/gameflow.md) for implemented behavior and verification limitations, and [PROJECT_INFO.md](docs/WorkingDocs/PROJECT_INFO.md) for setup and commands.
 
-## Proposed direction
+## Project direction
 
-The likely stack is pnpm, React, TypeScript, PixiJS, and Zustand; this is proposed, not installed or implemented. Local-device persistence is preferred, with Supabase only if a concrete need arises. Delivery platform and packaging, detailed merge behavior, save implementation, and testing setup remain unresolved.
+The approved prototype decisions, pnpm-based mobile stack, and local-persistence constraints are recorded in [design.md](docs/WorkingDocs/design.md). Release packaging and a save implementation remain unresolved.
 
 Any supplied reference screenshot is inspiration only—not licensed art or a completed design.
+
+## Start the prototype
+
+With the Node and pnpm versions listed in [PROJECT_INFO.md](docs/WorkingDocs/PROJECT_INFO.md):
+
+```powershell
+pnpm install --state-dir .pnpm-store\state
+pnpm start
+```
+
+Open the development project in Expo Go on an Android device using the QR code. The device and development machine generally need to be on the same network. Only the local Android manifest and bundle have been verified so far; a device or emulator run is still needed.
 
 ## Project references
 
 - Start with [AGENTS.md](AGENTS.md) and the existing router path [skills/mobilegamedev-gram/SKILL.md](skills/mobilegamedev-gram/SKILL.md).
-- See [PROJECT_INFO.md](docs/WorkingDocs/PROJECT_INFO.md) for the confirmed repository inventory and future command placeholders.
+- See [PROJECT_INFO.md](docs/WorkingDocs/PROJECT_INFO.md) for the confirmed repository inventory and verified commands.
 - Product decisions and open questions belong in [design.md](docs/WorkingDocs/design.md).
-- Use [gameflow.md](docs/WorkingDocs/gameflow.md) for source-verified implementation; no game implementation exists yet.
+- Use [gameflow.md](docs/WorkingDocs/gameflow.md) for source-verified implementation and its limitations.
 - Follow the [documentation workflow](docs/WorkingDocs/documentation-workflow.md) for document ownership.
 - The [setup task list](plansandtasks/mergeproduction-setup/task.md) tracks this documentation and skills setup.
-- The [visual-design guide](docs/WorkingDocs/visual-design.md) is a fillable guide for visual direction, assets, and provenance—not an approved art direction.
+- The [visual-design guide](docs/WorkingDocs/visual-design.md) contains supplemental visual and asset-provenance guidance.
 - The completed [comparative research snapshot](plansandtasks/mergeproduction-setup/research.md) records source evidence, not product decisions or implementation.
-- See the [Pixi 2D](skills/best-practices/pixi-2d/SKILL.md), [2D Game Art](skills/best-practices/2d-game-art/SKILL.md), and [Merge Board UX](skills/best-practices/merge-board-ux/SKILL.md) skills. They provide specialist guidance, not approval of a renderer or art direction.
+- See the [2D Game Art](skills/best-practices/2d-game-art/SKILL.md) and [Merge Board UX](skills/best-practices/merge-board-ux/SKILL.md) skills for specialist guidance; they do not approve art direction or unresolved mechanics.

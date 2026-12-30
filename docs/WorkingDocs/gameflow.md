@@ -4,9 +4,17 @@ This page owns source-confirmed gameplay flows, runtime state and persistence be
 
 ## Current status
 
-No application, package manifest, implemented gameplay or gameplay source, established save policy, or test suite currently exists. There are no source-confirmed gameplay flows or save/restore behaviors to report. Product concepts and examples are not implementation evidence; do not infer behavior from the design brief or candidate architecture.
+The Expo Router route renders an early, session-only board prototype. Its behavior is implemented in source, but it has not been exercised on a device or emulator.
 
-The design-level capacity concept in [design.md](design.md) is at most one item per tile, and tiles may be empty. How and when tiles become empty or occupied, and how a merge changes occupancy, are not settled or implemented. This is not implemented gameplay.
+### First playable board — source implemented
+
+- [`game/core/board.ts`](../../game/core/board.ts) creates a 4 × 5 board with two grain, spawns grain in the first empty slot, and applies moves and merges without mutating the input. Grain merges into flour and flour into bread; invalid moves leave contents unchanged.
+- [`ui/boardStore.ts`](../../ui/boardStore.ts) holds board and transient interaction state in memory and calls the domain operations. There is no save or restore implementation.
+- [`ui/BakeryBoard.tsx`](../../ui/BakeryBoard.tsx) renders the checkerboard with [`ItemArt`](../../ui/ItemArt.tsx), tap/drag handlers, reset and spawn controls, full-board explanation and status announcements. The route is [`app/index.tsx`](../../app/index.tsx).
+- [`dragPoint`](../../ui/dragGeometry.ts) keeps the drop target under the finger while lifting the illustration above it. The board outlines empty spaces, marks merges with `+` and blocked targets with `×`, and settles moves from the release offset. Reduced motion keeps the cues without the outline, landing or merge animations.
+- On 2026-12-29, `node --test tests\board.test.mjs` passed five focused domain tests and `pnpm exec tsc --noEmit` passed. The Node runner emits a module-type warning. A temporary `pnpm start --localhost --port 18971` server returned the Android development bundle with the prototype UI text; it was stopped after the check.
+- [`boardGesture`](../../ui/boardGesture.ts) records the pressed tile and distinguishes a tap from a drag after six units of movement. On 2026-12-30, Playwright reproduced the mouse drag regression and verified drag-to-empty, drag-to-merge and click-to-merge after the fix in the local browser preview.
+- **Native device/emulator verification:** not run. Browser checks do not verify native touch or animation feel.
 
 ## Evidence guidelines
 
@@ -44,7 +52,7 @@ Use focused checks that match the flow being documented. Keep expected behavior 
 
 ## Persistence, failure, and restore
 
-There is no established save policy or persistence implementation. Do not claim that progress is saved, autosaved, synchronized, or recoverable.
+There is no persistence implementation. The approved technology and early-development constraints are documented in [design.md](design.md), but do not claim that progress is saved, autosaved, synchronized, or recoverable.
 
 When persistence is implemented and verified, document these facts from source and checks:
 

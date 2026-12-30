@@ -22,8 +22,8 @@ Explore a product decision with the user before implementation. This is an expli
 1. Read repository instructions and the smallest relevant current design or rule context, if present.
 2. Separate confirmed decisions, proposals, and open questions.
    - MergeProduction is a tile merge game, but its exact board mechanics are not established here.
-   - Treat pnpm/React/TypeScript/PixiJS/Zustand as proposed rather than approved.
-   - Local persistence is preferred; save policy, native versus browser delivery, and Supabase remain undecided.
+   - Use [design.md](../../../docs/WorkingDocs/design.md) for the approved stack and persistence constraints; do not reopen decisions without a relevant request.
+   - Detailed merge mechanics, the save shape and lifecycle, and remaining release choices may still be open.
 3. Ask only the questions that cannot be answered from the repository. Ask one at a time when a choice materially changes the outcome.
 4. Present the smallest useful set of options with player impact, implementation impact, and a recommendation.
 5. Record durable approved decisions in their current owning document when requested or appropriate. Do not turn a proposal or brainstorm into an implementation claim.
@@ -33,7 +33,7 @@ Explore a product decision with the user before implementation. This is an expli
 
 - Do not invent board mechanics, tile values, merge outcomes, progression, monetization, save behavior, or offline rules before the user approves them.
 - Include accessibility, input feedback, and repeated-input responsiveness when relevant to the chosen delivery target.
-- Keep rules and UI, runtime state, and persistence responsibilities distinct where the actual design requires it; do not prescribe a framework or storage provider.
+- Keep rules, UI, runtime state, and persistence responsibilities distinct; follow the approved stack instead of introducing an unapproved framework or storage provider.
 - State unresolved choices explicitly rather than filling them with assumptions from unrelated projects.
 
 ## Output

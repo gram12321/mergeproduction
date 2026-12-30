@@ -1,6 +1,6 @@
 ---
 name: js-ts-best-practices
-description: Use for MergeProduction JavaScript/TypeScript work on deterministic rules for its planned mobile-first tiled-merge implementation, rendering boundaries, optional Zustand state, persistence adapters, and focused verification. TypeScript, React, PixiJS, Zustand, and pnpm are candidates, not assumed installed dependencies; confirm approved decisions and repository evidence.
+description: Use for MergeProduction JavaScript/TypeScript work on deterministic rules, mobile presentation boundaries, Zustand state, persistence adapters, and focused verification.
 ---
 
 # JavaScript and TypeScript Best Practices
@@ -16,18 +16,17 @@ Use this skill for JavaScript or TypeScript implementation after the [project ro
 ## Rules
 
 - Keep game/domain rules deterministic for explicit inputs. Inject time, randomness, and external inputs; do not couple rules to rendering, state libraries, persistence, or display formatting.
-- Keep rendering and input handling focused on presentation and translating interactions into domain commands. If React or PixiJS is adopted, components, scenes, and ticker callbacks do not own game rules or persistence orchestration.
-- If Zustand is adopted, use it for explicit runtime state; keep deterministic rules outside the store and persistence behind a separate adapter.
+- Keep rendering and input handling focused on presentation and translating interactions into domain commands. React Native components do not own game rules or persistence orchestration.
+- Use Zustand for explicit runtime state; keep deterministic rules outside the store and persistence behind a separate adapter.
 - Keep persistence behind a narrow adapter. Validate data at that boundary against the approved contract; do not couple domain logic to a storage API, serialization format, platform, or network.
 - Prefer precise domain types, narrow unions, exhaustive handling, and type guards; avoid `any` and unchecked casts. Follow the repository's existing language and type conventions.
-- Keep deterministic game catalogues and balance values with their domain owner, and technical implementation details with their adapter. Follow existing boundaries; do not invent directories, filename schemes, or barrels.
-- Treat save technology, format, versioning, migration policy, packaging, and distribution as undecided unless an approved project decision or current implementation establishes them. Surface unresolved choices instead of deciding them through this skill.
+- Follow the approved technology, early-development persistence constraints, and code ownership boundaries in [design.md](../../../docs/WorkingDocs/design.md). Do not invent save formats, unapproved packaging, or project scripts.
 - Avoid unnecessary exports, abstractions, aliases, and compatibility layers. Change shared contracts and their consumers together when a task requires it.
 - Backend/Supabase work is future work requiring explicit approval. Use `../supabase-best-practices/SKILL.md` only for a relevant, specifically approved task; this reference does not imply an existing Supabase service.
 
 ## Workflow
 
-1. Establish task scope from the project router and current approved decisions. Inspect repository evidence to confirm which candidate technologies, dependencies, and commands actually exist.
+1. Establish task scope from the project router and current approved decisions. Inspect repository evidence to confirm which approved dependencies and commands actually exist.
 2. Identify the smallest affected ownership areas: domain rules, rendering/input, runtime state, persistence, types, or tests.
 3. Read the affected source and direct contracts; do not assume project directories or module paths.
 4. Make the smallest change that preserves deterministic domain logic and the renderer/state/persistence boundaries.

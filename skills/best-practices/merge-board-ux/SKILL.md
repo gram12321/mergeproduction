@@ -19,7 +19,7 @@ Do not use this skill to choose progression, economy, art direction, or a platfo
 
 For the planned board described in this task, each tile can hold at most one item and may be empty; two or more identical items can merge into a higher tier. A 20 × 20 board is illustrative, not fixed. This does not decide eligibility, grouping, gesture, item consumption, output location, undo, or board size.
 
-React, PixiJS, and Zustand are proposed, not confirmed; the web or native wrapper is unknown. The supplied task context has no target implementation or tests. Recheck the product authority and source before making implementation claims. Treat this guide as reusable design and engineering guidance, not product approval.
+Check [design.md](../../../docs/WorkingDocs/design.md) for the approved mobile stack and the current checkout for implementation or tests before making claims. Treat this guide as reusable design and engineering guidance, not product approval.
 
 ## Decision checklist before implementation
 
@@ -54,10 +54,10 @@ Show selection and action outcomes with clear visual and, where supported, seman
 ## Keep responsibilities separate
 
 - **Merge domain:** Accept logical board state and an explicit logical action; apply only approved eligibility and output rules deterministically. Keep coordinates, renderer objects, input lifecycle, presentation state, and persistence out of domain operations.
-- **Input and renderer adapter:** Convert platform events into logical tile/group actions and render domain outcomes. If PixiJS is selected, keep camera transforms, hit-testing, CSS-to-renderer conversion, and pointer handling in this presentation boundary. It must not decide merge eligibility, consume items, advance tiers, or save the board.
-- **Runtime state and persistence:** Keep active state orchestration separate from both domain rules and rendering. If Zustand is selected, use it for runtime state rather than as the rule engine. A persistence adapter owns durable serialization; only explicitly durable game data belongs there, not transient pointer, camera, or animation state.
+- **Input and renderer adapter:** Convert platform events into logical tile/group actions and render domain outcomes. Keep transforms, hit-testing, and pointer handling in this presentation boundary. It must not decide merge eligibility, consume items, advance tiers, or save the board.
+- **Runtime state and persistence:** Keep Zustand state orchestration separate from both domain rules and rendering. An Expo SQLite adapter owns durable storage; only explicitly durable game data belongs there, not transient pointer, camera, or animation state.
 
-Confirm the actual stack and wrapper before prescribing framework-specific APIs. For example, PixiJS event behavior applies only if PixiJS is chosen; it does not settle native-wrapper gestures or accessibility.
+Confirm the presentation implementation and supported devices before prescribing platform-specific APIs. Browser event behavior does not settle native gestures or accessibility.
 
 ## Workflow
 

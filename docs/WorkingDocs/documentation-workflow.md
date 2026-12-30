@@ -22,12 +22,12 @@ Use this index to keep MergeProduction facts in one authoritative place. Link to
 
 The [project router](../../skills/mobilegamedev-gram/SKILL.md) is the current MergeProduction task-routing and engineering workflow. It routes to the source-of-truth owners above; use it for workflow, not as a second product or implementation record. Use the [documentation-maintenance skill](../../skills/toolsskills/documentation-maintenance/SKILL.md) for documentation changes.
 
-## Current-status snapshot (as of 2026-12-28)
+## Current-status snapshot (as of 2026-12-29)
 
 - This is a dated snapshot, not a permanent guarantee. Recheck it when project scaffolding, source code, or approved decisions change. Once scaffolding or source exists, inspect it and update this section plus the owning status pages; do not keep repeating an outdated absence. Update the date in this heading whenever you refresh the snapshot.
-- At this snapshot, MergeProduction has no application or source-confirmed implemented behavior. Keep `gameflow.md` explicit until current source evidence exists, then replace this status with source- and verification-backed facts.
-- At this snapshot, pnpm, React, TypeScript, PixiJS, and Zustand remain proposals, not approved choices or implemented architecture. Local persistence is preferred and Supabase is conditional. Recheck `design.md` and the checkout when scaffolding or an approval changes, and update this status accordingly.
-- Do not infer a target platform, domain rules, persistence or migration policy, commands, test results, releases, or other implementation facts.
+- At this snapshot, a session-only board prototype and focused domain tests exist. See [gameflow.md](gameflow.md) for source evidence and the device-verification limitation.
+- The approved mobile stack, local-persistence technology, and early-development persistence constraints are recorded in [design.md](design.md). Check [PROJECT_INFO.md](PROJECT_INFO.md) for what is actually installed and which commands have been verified.
+- Do not infer a release target, domain rules, save format, commands, test results, releases, or other implementation facts.
 
 ## Update process
 

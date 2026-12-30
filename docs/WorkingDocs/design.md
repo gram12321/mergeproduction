@@ -1,6 +1,6 @@
 # MergeProduction — Product & Technical Direction
 
-> **Authority and status:** This page owns the known product direction, candidate technologies, architecture suggestions, and open product questions for MergeProduction. Only the items under **Known direction** are established. Candidates and suggestions are not decisions or implementation claims. See [gameflow.md](gameflow.md) for implementation status and source-confirmed behavior, [CONTEXT.md](CONTEXT.md) for agreed terms, and [the design-brief template](reboot-design-brief.md) for a non-authoritative worksheet.
+> **Authority and status:** This page owns product direction, approved technology decisions, architecture boundaries, and open product questions for MergeProduction. Decisions are not implementation claims. See [gameflow.md](gameflow.md) for implementation status and source-confirmed behavior and [CONTEXT.md](CONTEXT.md) for agreed terms.
 
 ## Known direction
 
@@ -9,67 +9,71 @@
 - Two or more identical items can merge into an item of a higher tier.
 - A user-provided colorful, dense square-tile board screenshot is inspiration only. It does not establish a final visual style or grant rights to reproduce or use any depicted art.
 
-These facts do not settle the board model, merge rules, platform, progression, or presentation. Those details remain open below.
+The following decisions apply to the prototype only; future product direction remains open unless explicitly approved.
 
-## Candidate technology proposal
+## Approved prototype decisions
 
-The following are proposed candidates, not fixed choices, installed dependencies, or evidence of an existing application. Local-device persistence is preferred if persistence is adopted, but whether to persist and how remain open. Confirm platform and packaging needs before selecting implementation technologies.
+These are user-approved decisions, not claims that gameplay is implemented; see [gameflow.md](gameflow.md) for source-confirmed status.
 
-| Area | Candidate or preference | Status |
-|---|---|---|
-| Package management | pnpm | Proposed; no package manifest or installation is established. |
-| UI framework | React | Proposed; no UI or runtime target is established. |
-| Language | TypeScript | Proposed; no application source is established. |
-| 2D rendering and input adapter | PixiJS | Proposed; renderer choice and platform compatibility are unconfirmed. |
-| Runtime state | Zustand | Proposed; state ownership and command model are unconfirmed. |
-| Persistence | Local-device persistence is preferred. | Preference only; whether to persist, the underlying technology, format, save/load lifecycle, and recovery/failure behavior are open. |
+- Use a 4 × 5 board with at most one item per tile. A new session starts with two grain items; other tiles are empty.
+- A button spawns one grain on the first empty tile. Disable it when the board is full. The ordering used to determine the first empty tile remains to be specified.
+- Support dragging an item to a destination and tap-selecting an item followed by tapping a destination. Moving to an empty tile places the item there and empties its source.
+- Moving one grain onto another merges the pair into flour on the destination; moving one flour onto another merges the pair into bread on the destination. Both inputs are consumed and the source becomes empty. Invalid actions leave the board unchanged.
+- Provide reset to restore the initial board with two grain items.
+- Use warm bakery art and support reduced motion without losing essential state or action feedback. See [visual-design.md](visual-design.md) for supplemental art guidance.
+- Prototype progress is session-only: do not save or restore it across sessions. The separately approved SQLite technology does not require persistence in this prototype.
 
-Supabase is a possible future service only if a concrete need is established. It is not part of the current proposal by default. Mobile-first describes the experience priority; it does not select a web or native target or packaging approach.
+## Approved technology direction
 
-## Suggested architecture boundaries
+The approved stack uses pnpm, Expo, React Native, React, TypeScript, Expo Router, React Native Paper, Zustand, and Expo SQLite. Installing dependencies does not establish that an application, gameplay, or persistence has been implemented; see [PROJECT_INFO.md](PROJECT_INFO.md) for the actual checkout and verified commands.
 
-These are transferable design suggestions, not approved module layouts or current implementation. Comparative research on the actual VisualIdle and ClickerChess projects supports separating renderer-independent game rules and state, Pixi display/input adapters, optional React UI, and deliberate local persistence. Those projects are references only; their code and behavior are not MergeProduction implementations.
+Expo SQLite is the chosen local-device persistence technology. The save shape, timing, and user-facing recovery experience are not yet designed. The project is in early development: read and write only the current save shape; incompatible or malformed saves must fail visibly or be deliberately reset, not silently replaced while left in place. Do not add save versions, migrations, legacy fallbacks, or compatibility layers.
 
-- **Game rules and state:** Keep board/item representations and game transitions independent of UI and rendering. Once rules are decided, make them deterministic and testable without a renderer. Do not place game rules in scene objects or UI components.
-- **Display and input adapter:** If PixiJS is selected, keep drawing, animation, and mapping physical input to game commands in an adapter. It should present game state rather than become the authority for game rules.
-- **Optional UI shell:** If React is selected, use it for surrounding interface and presentation. It need not own game calculations or dictate the runtime platform.
-- **Runtime coordination:** If Zustand is selected, use it for active application state and command coordination, not as the only definition of game rules or persistence policy.
-- **Persistence boundary:** If persistence is adopted, local-device storage is the preferred direction. Isolate storage and serialization behind a deliberate adapter, separate from game rules and presentation. The technology, save format, timing/lifecycle, recovery, and failure behavior are undecided.
+Cloud/backend services and accounts are deferred, as are web and iOS releases. This does not decide the remaining release target or packaging approach. The earlier PixiJS proposal is not part of the approved stack.
+
+## Code ownership boundaries
+
+These boundaries are requirements for future implementation, not evidence that the modules or gameplay already exist.
+
+- **Domain:** Keep game rules and operations deterministic, typed, named, and testable independently of React Native and persistence. Domain operations do not access persistence.
+- **Presentation:** React Native UI, Expo Router, and React Native Paper present state and translate user actions into commands; UI does not implement business logic.
+- **Runtime state:** Keep Zustand state and coordination separate from UI, domain operations, and persistence adapters.
+- **Persistence:** Isolate Expo SQLite storage in adapters separate from UI, state, and domain rules.
+- **File responsibilities:** `*Rules.ts`, `*Constants.ts`, and `*Types.ts` do not contain executable business logic, UI, or persistence. Put code-owned domain catalogues, balance values, and deterministic game configuration in that domain's named `*Constants.ts` module; keep technical implementation details local to their owning module.
+- **Public module surfaces:** As public surfaces are established, use `game/core/index.ts`, `game/index.ts`, and `ui/index.ts`; prefer wildcard re-exports, retaining internal leaf imports when a barrel would create a dependency cycle.
 - **Verification:** Keep domain rules independently testable where practical. The test framework and verification targets have not been selected.
 
-No directory structure, save schema, input gesture, or target platform is prescribed here.
+No board interaction, detailed save schema, or completed application is prescribed by these boundaries.
 
 ## Open questions
 
-Resolve questions deliberately before treating a proposal as product behavior.
+Resolve questions deliberately before treating a proposal as product behavior. Prototype decisions above do not settle the broader game.
 
 ### Board and merge rules
 
-- What board shape and size should the game use, and can the board change size? How and when do tiles become empty or occupied, and how do merges change occupancy?
-- How should a large tiled board remain understandable and operable on a phone?
-- What input gesture initiates or confirms a merge, and what feedback should it provide?
-- Which items count as identical, and which properties (if any) affect identity?
-- What group or adjacency rules determine which items may merge?
-- What happens to the input items, where does the resulting item go, and what happens if there is no suitable destination?
-- How are tiers named, created, and progressed?
+- What ordering determines the prototype's first empty tile, and where are its initial grain items placed?
+- For the broader game, can the board change shape or size, and how should a large board remain operable on a phone?
+- What feedback and cancellation behavior should accompany prototype interactions?
+- Beyond the approved prototype pairs, which items count as identical, which properties affect identity, and what grouping or adjacency rules apply?
+- Beyond the approved prototype tiers, how are tiers created and progressed, including behavior at the highest tier?
 
 ### Product loop and progression
 
-- What does the player work toward, and what are the core session loop and stopping points?
-- How are items produced or introduced, and what production/economy rules govern pacing and limits?
+- What does the player work toward beyond the prototype, and what are the core session loop and stopping points?
+- Beyond prototype grain spawning, how are items produced or introduced, and what production/economy rules govern pacing and limits?
 - Is any time-based or offline progression intended?
 - What onboarding or help is needed, and how can it be skipped or revisited?
 
 ### Mobile experience and visuals
 
 - Which platform(s), device classes, orientation(s), and packaging approach are intended?
-- What accessibility behavior is needed for touch, text scaling, assistive technology, color-independent cues, and motion?
-- What visual style, sound, animation, and feedback language should the game use?
+- Beyond prototype reduced-motion support, what accessibility behavior is needed for touch, text scaling, assistive technology, and color-independent cues?
+- Beyond the warm bakery prototype direction, what detailed visual style, sound, animation, and feedback language should the game use?
 - What are the provenance, license, permissions, and attribution requirements for every reference and shipped asset?
 
 ### Data and delivery
 
-- Should progress be persisted at all? If so, what technology, format, save/load lifecycle, and recovery/failure behavior are appropriate? The current preference is local-device persistence; no save implementation or policy is decided.
+- What save shape, save/load lifecycle, and user-facing recovery experience should be used with the approved Expo SQLite adapter and early-development constraints above?
 - What data, if any, may leave the device, and what privacy/retention rules apply?
-- Is a backend needed at all? Consider Supabase only if a concrete future need justifies it.
+- Is a backend needed in the future? Backend services remain deferred unless explicitly approved.
 - What acceptance criteria, automated checks, and device checks will demonstrate the chosen behavior?

@@ -12,6 +12,6 @@ Read `SKILL.md` first. This directory is intentionally small: it provides reusab
 
 ## Project Assumptions
 
-MergeProduction is a real project with a planned mobile-first tiled-merge implementation; this skill does not decide its target packaging or implementation details. TypeScript, React, PixiJS, Zustand, and pnpm are candidate technologies, not assumed installed dependencies or approved choices. Check the router, approved decisions, manifests, and source before relying on them.
+MergeProduction is a planned mobile-first tiled-merge game. See [design.md](../../../docs/WorkingDocs/design.md) for the approved stack and persistence constraints; a decision is not evidence that gameplay has been implemented. Check the router, manifest, and source before relying on available commands or behavior.
 
-Keep deterministic game/domain rules separate from rendering and persistence. Use Zustand only if adopted, and keep persistence behind a separate adapter. Do not assume project code directories, barrel files, package scripts, save technology or versioning, or target packaging.
+Keep deterministic game/domain rules separate from React Native presentation, Zustand state, and Expo SQLite persistence. Follow the established ownership boundaries without inventing code or save formats.
