@@ -1,5 +1,5 @@
-export type ItemKind = 'grain' | 'flour' | 'bread';
-export type SpawnerKind = 'farm';
+export type ItemKind = 'grain' | 'flour' | 'bread' | 'sugarcane' | 'iron';
+export type SpawnerKind = 'farm' | 'plantation' | 'mine';
 
 export type Item = { kind: 'item'; type: ItemKind; level: number };
 export type Spawner = { kind: 'spawner'; type: SpawnerKind; level: number };

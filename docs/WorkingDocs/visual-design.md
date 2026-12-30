@@ -10,7 +10,7 @@ The approved mobile stack is recorded in [design.md](design.md). The provisional
 
 ## Prototype artwork
 
-The three 320 × 320 transparent PNGs in [`ui/art`](../../ui/art/) were drawn programmatically for this prototype on 2026-12-30. No external artwork or pixels from the reference were used. They are for prototype review; distribution approval is pending under the shipping gate below.
+The grain, flour, and bread 320 × 320 transparent PNGs in [`ui/art`](../../ui/art/) were drawn programmatically for this prototype on 2026-12-30. The farm spawner icon was generated for this prototype on 2026-12-30 and is stored alongside them. The plantation, sugarcane, mine, and iron PNGs were also generated as original prototype artwork on 2026-12-30 and exported at 320 × 320 with transparency. No external artwork or pixels from the reference were used. These are for prototype review; distribution approval is pending under the shipping gate below.
 
 ## Theme and style: the little bakery
 
@@ -39,6 +39,11 @@ Use illustrated 2D objects with rounded, slightly exaggerated proportions and en
 | [Grain](../../ui/art/grain.png) | Tall, fanned bundle | Large golden kernels and a red tie near the base |
 | [Flour](../../ui/art/flour.png) | Upright sack with gathered neck and broad base | Cream folds and a blue patch with a wheat emblem, not lettering |
 | [Bread](../../ui/art/bread.png) | Low, wide oval loaf on a gentle diagonal | Bold scoring cuts and a toasted lower crust |
+| [Farm](../../ui/art/farm.png) | Compact timber farm building with a terracotta roof | Wheat emblem on the front sign |
+| [Plantation](../../ui/art/plantation.png) | Lush clump of upright sugarcane stalks with broad leaves | Segmented stems and pale cut ends |
+| [Sugarcane](../../ui/art/sugarcane.png) | Single angled cane stalk with a clear cut end | Raised nodes and a pointed leaf |
+| [Mine](../../ui/art/mine.png) | Timber-framed tunnel entrance in a rocky mound | Warm lantern at the entrance |
+| [Iron](../../ui/art/iron.png) | Chunky dark ore rock with a bright metallic vein | Silvery exposed iron and rust-colored edge |
 
 ## Fillable art and presentation brief
 

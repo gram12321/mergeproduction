@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBoardGesture } from '../ui/boardGesture.ts';
 import { dragPoint } from '../ui/dragGeometry.ts';
-import { BOARD_COLUMNS, BOARD_ROWS, createInitialBoard, spawnFromSpawner, performMove } from '../game/core/index.ts';
+import { BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS, createInitialBoard, spawnFromSpawner, performMove } from '../game/core/index.ts';
 
 test('a fast drag keeps the pressed tile and uses release coordinates for the target and offset', () => {
   const rect = { x: 15, y: 120, width: 320 };
@@ -61,6 +61,16 @@ const grain = { kind: 'item', type: 'grain', level: 1 };
 const flour = { kind: 'item', type: 'flour', level: 2 };
 const bread = { kind: 'item', type: 'bread', level: 3 };
 const farm = { kind: 'spawner', type: 'farm', level: 1 };
+
+test('level 1 plantation is defined to spawn level 1 sugarcane without merge progression', () => {
+  assert.deepEqual(SPAWNER_DEFINITIONS.plantation, { level: 1, spawns: 'sugarcane' });
+  assert.deepEqual(ITEM_DEFINITIONS.sugarcane, { level: 1 });
+});
+
+test('level 1 mine is defined to spawn level 1 iron without merge progression', () => {
+  assert.deepEqual(SPAWNER_DEFINITIONS.mine, { level: 1, spawns: 'iron' });
+  assert.deepEqual(ITEM_DEFINITIONS.iron, { level: 1 });
+});
 
 test('initial board has only a level 1 farm and empty remaining cells', () => {
   const board = createInitialBoard();

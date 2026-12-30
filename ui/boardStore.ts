@@ -13,7 +13,6 @@ type BoardState = {
   select: (index: number) => void;
   move: (from: number, to: number, offset?: DropOffset) => void;
   activateSpawner: (index: number) => void;
-  reset: () => void;
 };
 
 export const useBoardStore = create<BoardState>((set, get) => ({
@@ -42,7 +41,7 @@ export const useBoardStore = create<BoardState>((set, get) => ({
     const message = result.outcome === 'merge'
       ? `Merged! Made ${result.item}.`
       : result.outcome === 'move'
-        ? `Moved ${result.item}.`
+        ? `Moved ${result.item?.type ?? 'item'}.`
         : 'That move is not available. Try an empty space or a matching item.';
     set({ board: result.board, selected: null, message, notice: notice + 1, feedback: result.outcome === 'invalid' ? null : { from, to, outcome: result.outcome, offset } });
   },
@@ -52,5 +51,4 @@ export const useBoardStore = create<BoardState>((set, get) => ({
     const added = next.some((entity, slot) => entity !== board[slot]);
     set({ board: next, selected: null, feedback: null, message: added ? 'Farm produced grain.' : 'The counter is full. Merge items to make room.', notice: notice + 1 });
   },
-  reset: () => set((state) => ({ board: createInitialBoard(), selected: null, feedback: null, message: 'Board reset. Double-tap the farm to produce grain.', notice: state.notice + 1 })),
 }));

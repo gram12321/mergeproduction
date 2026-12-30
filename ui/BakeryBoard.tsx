@@ -8,7 +8,7 @@ import { createBoardGesture } from './boardGesture';
 import { useBoardStore } from './boardStore';
 
 type Drag = { item: BoardEntity; target: number | null; source: number };
-const names: Record<BoardEntity['type'], string> = { grain: 'Grain', flour: 'Flour', bread: 'Bread', farm: 'Farm' };
+const names: Record<BoardEntity['type'], string> = { grain: 'Grain', flour: 'Flour', bread: 'Bread', farm: 'Farm', plantation: 'Plantation', sugarcane: 'Sugarcane', mine: 'Mine', iron: 'Iron' };
 
 function DropOutline({ outcome, reduced }: { outcome: 'move' | 'merge' | 'invalid'; reduced: boolean }) {
   const reveal = useRef(new Animated.Value(reduced ? 1 : 0)).current;
@@ -28,7 +28,7 @@ function DropOutline({ outcome, reduced }: { outcome: 'move' | 'merge' | 'invali
 }
 
 export function BakeryBoard() {
-  const { board, selected, message, notice, feedback, select, activateSpawner, reset } = useBoardStore();
+  const { board, selected, message, notice, feedback, select, activateSpawner } = useBoardStore();
   const [reducedMotion, setReducedMotion] = useState(true);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [width, setWidth] = useState(0);
@@ -151,7 +151,7 @@ export function BakeryBoard() {
                 <View pointerEvents="none" style={[styles.tile, dark && styles.darkTile]}>
                   {item && drag?.source !== index ? (
                     <Animated.View style={[styles.itemWrap, feedback?.to === index && landing]}>
-                      {item.type === 'farm' ? <Text style={styles.instructionsTitle}>Farm · Lv {item.level}</Text> : <View><ItemArt item={item} /><Text style={styles.instructionsText}>Lv {item.level}</Text></View>}
+                      <ItemArt entity={item} />
                     </Animated.View>
                   ) : null}
                   {feedback?.to === index && feedback.outcome === 'merge' && !reducedMotion ? <View pointerEvents="none" accessible={false} style={styles.burst}>
@@ -167,18 +167,12 @@ export function BakeryBoard() {
               <Animated.View pointerEvents="none" style={[styles.dragPreview, {
                 width: cellSize, height: cellSize, transform: position.getTranslateTransform(),
               }]}>
-                {drag.item.type === 'farm' ? <Text>Farm</Text> : <ItemArt item={drag.item} />}
+                <ItemArt entity={drag.item} />
               </Animated.View>
             )}
           </View>
           </View>
-          <Text style={styles.message}>{message}</Text>
-          <View style={styles.actions}>
-            <View accessibilityRole="text" style={styles.message}><Text>Double-tap the farm to produce grain.</Text></View>
-            <Pressable accessibilityRole="button" onPress={reset} style={({ pressed }) => [styles.resetButton, pressed && styles.pressed]}><Text style={styles.resetText}>Reset</Text></Pressable>
-          </View>
-          {full ? <Text style={styles.fullExplanation}>Counter full. Merge matching items to make room, or reset the counter.</Text> : null}
-          <View style={styles.instructions}><Text accessibilityRole="header" style={styles.instructionsTitle}>How to play</Text><Text style={styles.instructionsText}>Double-tap the level 1 farm to produce level 1 grain. Tap an item, then tap a space to move it, or drag it there. Bring matching items together to merge grain into flour, then flour into bread. Bread is the highest tier. Tap a selected item again to cancel; release a drag outside the counter to cancel it. A full counter needs a merge before you can add more grain.</Text></View>
+          {full ? <Text style={styles.fullExplanation}>Counter full. Merge matching items to make room.</Text> : null}
         </View>
       </ScrollView>
     </SafeAreaView>
