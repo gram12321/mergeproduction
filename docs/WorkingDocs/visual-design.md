@@ -44,6 +44,16 @@ Use illustrated 2D objects with rounded, slightly exaggerated proportions and en
 | [Sugarcane](../../ui/art/sugarcane.png) | Single angled cane stalk with a clear cut end | Raised nodes and a pointed leaf |
 | [Mine](../../ui/art/mine.png) | Timber-framed tunnel entrance in a rocky mound | Warm lantern at the entrance |
 | [Iron](../../ui/art/iron.png) | Chunky dark ore rock with a bright metallic vein | Silvery exposed iron and rust-colored edge |
+| [Coal](../../ui/art/coal.png) | Compact pile of angular black coal chunks | Faceted slate highlights and distinct chunk silhouettes |
+| [Diamond](../../ui/art/diamond.png) | Single large faceted gemstone | Distinct pointed silhouette and broad geometric facets |
+
+**Diamond prototype asset record:** Original AI-generated artwork for this prototype on 2026-12-30; exported as a 320 by 320 PNG at ui/art/diamond.png. It is not externally sourced. Formal distribution-rights approval is not recorded; distribution remains blocked pending the shipping gate below.
+| Coin (bonus item) | Thick, round gold coin, shown slightly tilted | Large embossed crown-like mark and bright upper-left rim; no lettering |
+| Purse of coins (bonus item) | Squat, rounded cloth pouch with a clearly open mouth | Several visible coin edges above the rim, gathered neck and braided drawstring; distinguish it from the single coin at small size |
+
+**Bonus-item prototype assets:** Original generated artwork was made for this prototype on 2026-12-30 and exported as separate 320 × 320 transparent PNGs: [`coin.png`](../../ui/art/coin.png) and [`purse-of-coins.png`](../../ui/art/purse-of-coins.png). Keep each object centered with a soft warm contact shadow, upper-left lighting and warm brown edges. These are prototype visuals; editable source and formal distribution-rights approval are not recorded, so distribution remains blocked pending the shipping gate below.
+
+**Coal prototype asset record:** Original AI-generated artwork for this prototype on 2026-12-30; exported as a 320 by 320 PNG at `ui/art/coal.png`. It is not externally sourced. Editable source and formal distribution-rights approval are not recorded; distribution remains blocked pending the shipping gate below.
 
 ## Fillable art and presentation brief
 

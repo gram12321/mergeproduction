@@ -1,4 +1,4 @@
-import { BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS } from './boardConstants.ts';
+import { BONUS_ITEM_BASE_CHANCE, BONUS_ITEM_DEFINITIONS, BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS } from './boardConstants.ts';
 import type { Board, BoardEntity, Item, MoveResult, Spawner } from './boardTypes.ts';
 
 export function createInitialBoard(): Board {
@@ -11,18 +11,39 @@ export function isItem(entity: BoardEntity): entity is Item {
   return entity.kind === 'item';
 }
 
-export function spawnFromSpawner(board: Board, index: number): Board {
+function randomEmptyIndex(board: Board, random: () => number): number {
+  const emptyIndices = board.flatMap((entity, index) => entity === null ? [index] : []);
+  if (emptyIndices.length === 0) return -1;
+  return emptyIndices[Math.floor(random() * emptyIndices.length)];
+}
+
+export function spawnFromSpawner(board: Board, index: number, random: () => number = Math.random): Board {
   const nextBoard = board.slice();
   const spawner = board[index];
-  const emptyIndex = nextBoard.indexOf(null);
+  const emptyIndex = randomEmptyIndex(nextBoard, random);
   if (spawner?.kind === 'spawner' && emptyIndex !== -1) {
     const definition = SPAWNER_DEFINITIONS[spawner.type];
-    nextBoard[emptyIndex] = { kind: 'item', type: definition.spawns, level: ITEM_DEFINITIONS[definition.spawns].level };
+    const roll = random();
+    const totalWeight = definition.spawns.reduce((total, outcome) => total + outcome.weight, 0);
+    let threshold = roll * totalWeight;
+    const selected = definition.spawns.find((outcome) => {
+      threshold -= outcome.weight;
+      return threshold < 0;
+    }) ?? definition.spawns[definition.spawns.length - 1];
+    nextBoard[emptyIndex] = { kind: 'item', type: selected.item, level: ITEM_DEFINITIONS[selected.item].level };
   }
   return nextBoard;
 }
 
-export function performMove(board: Board, from: number, to: number): MoveResult {
+export function sellItem(board: Board, index: number): { board: Board; value: number; item: Item } | null {
+  const item = board[index];
+  if (!item || !isItem(item)) return null;
+  const nextBoard = board.slice();
+  nextBoard[index] = null;
+  return { board: nextBoard, value: ITEM_DEFINITIONS[item.type].value, item };
+}
+
+export function performMove(board: Board, from: number, to: number, random: () => number = Math.random): MoveResult {
   const nextBoard = board.slice();
   const invalid = (): MoveResult => ({ board: nextBoard, outcome: 'invalid', item: null });
 
@@ -50,5 +71,18 @@ export function performMove(board: Board, from: number, to: number): MoveResult 
   const merged: Item = { kind: 'item', type: mergedType, level: ITEM_DEFINITIONS[mergedType].level };
   nextBoard[from] = null;
   nextBoard[to] = merged;
+  const bonusChance = BONUS_ITEM_BASE_CHANCE * (1 + (ITEM_DEFINITIONS[mergedType].bonusitemsspawn ?? 0));
+  if (random() < bonusChance) {
+    const totalWeight = BONUS_ITEM_DEFINITIONS.reduce((total, outcome) => total + outcome.weight, 0);
+    let threshold = random() * totalWeight;
+    const selected = BONUS_ITEM_DEFINITIONS.find((outcome) => {
+      threshold -= outcome.weight;
+      return threshold < 0;
+    }) ?? BONUS_ITEM_DEFINITIONS[BONUS_ITEM_DEFINITIONS.length - 1];
+    const emptyIndex = randomEmptyIndex(nextBoard, random);
+    if (emptyIndex !== -1) {
+      nextBoard[emptyIndex] = { kind: 'item', type: selected.item, level: ITEM_DEFINITIONS[selected.item].level };
+    }
+  }
   return { board: nextBoard, outcome: 'merge', item: merged };
 }

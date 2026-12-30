@@ -10,6 +10,10 @@ const sprites: Record<ItemKind | SpawnerKind, ImageSourcePropType> = {
   sugarcane: require('./art/sugarcane.png'),
   mine: require('./art/mine.png'),
   iron: require('./art/iron.png'),
+  coal: require('./art/coal.png'),
+  diamond: require('./art/diamond.png'),
+  coin: require('./art/coin.png'),
+  purseOfCoins: require('./art/purse-of-coins.png'),
 };
 
 export function ItemArt({ entity }: { entity: BoardEntity }) {

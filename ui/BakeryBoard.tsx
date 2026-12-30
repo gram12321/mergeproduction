@@ -1,14 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { BOARD_COLUMNS, BOARD_ROWS, performMove, type BoardEntity } from '../game/core';
+import { BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, performMove, type BoardEntity } from '../game/core';
 import { ItemArt } from './ItemArt';
 import { createBoardGesture } from './boardGesture';
 import { useBoardStore } from './boardStore';
 
 type Drag = { item: BoardEntity; target: number | null; source: number };
-const names: Record<BoardEntity['type'], string> = { grain: 'Grain', flour: 'Flour', bread: 'Bread', farm: 'Farm', plantation: 'Plantation', sugarcane: 'Sugarcane', mine: 'Mine', iron: 'Iron' };
+const names: Record<BoardEntity['type'], string> = { grain: 'Grain', flour: 'Flour', bread: 'Bread', farm: 'Farm', plantation: 'Plantation', sugarcane: 'Sugarcane', mine: 'Mine', iron: 'Iron', coal: 'Coal', coin: 'Coin', purseOfCoins: 'Purse of coins', diamond: 'Diamond' };
 
 function DropOutline({ outcome, reduced }: { outcome: 'move' | 'merge' | 'invalid'; reduced: boolean }) {
   const reveal = useRef(new Animated.Value(reduced ? 1 : 0)).current;
@@ -28,7 +28,7 @@ function DropOutline({ outcome, reduced }: { outcome: 'move' | 'merge' | 'invali
 }
 
 export function BakeryBoard() {
-  const { board, selected, message, notice, feedback, select, activateSpawner } = useBoardStore();
+  const { board, balance, selected, message, notice, feedback, select, activateSpawner, sellSelected } = useBoardStore();
   const [reducedMotion, setReducedMotion] = useState(true);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [width, setWidth] = useState(0);
@@ -73,6 +73,15 @@ export function BakeryBoard() {
 
   const cellSize = width / BOARD_COLUMNS;
   const full = board.every((item) => item !== null);
+  const selectedEntity = selected === null ? null : board[selected];
+  const selectedName = selectedEntity ? names[selectedEntity.type] : 'Nothing selected';
+  const selectedClass = selectedEntity?.kind === 'spawner' ? 'Spawner' : selectedEntity ? 'Merge item' : 'Select an item on the board';
+  const selectedMergeTarget = selectedEntity?.kind === 'item' ? ITEM_DEFINITIONS[selectedEntity.type].mergesInto : undefined;
+  const selectedUse = selectedEntity?.kind === 'spawner'
+    ? selectedEntity.type === 'farm' ? 'Double-tap to produce Grain.' : 'Spawner production is not available from the board yet.'
+    : selectedEntity
+      ? selectedMergeTarget ? `Merge with another ${selectedName} to make ${names[selectedMergeTarget]}.` : 'No merge upgrade is defined for this item yet.'
+      : 'Tap an occupied space to see its class and use.';
   const lastTap = useRef<{ index: number; time: number } | null>(null);
   const moveX = feedback?.offset?.x ?? (feedback ? ((feedback.from % BOARD_COLUMNS) - (feedback.to % BOARD_COLUMNS)) * cellSize : 0);
   const moveY = feedback?.offset?.y ?? (feedback ? (Math.floor(feedback.from / BOARD_COLUMNS) - Math.floor(feedback.to / BOARD_COLUMNS)) * cellSize : 0);
@@ -172,6 +181,19 @@ export function BakeryBoard() {
             )}
           </View>
           </View>
+          <View accessibilityLiveRegion="polite" style={styles.itemInfo}>
+            <View style={styles.itemInfoHeading}>
+              <Text style={styles.itemInfoName}>{selectedName}{selectedEntity ? ` (Lv. ${selectedEntity.level})` : ''}</Text>
+              <Text style={styles.itemInfoClass}>{selectedClass}</Text>
+            </View>
+            <Text style={styles.itemInfoUse}>{selectedUse}</Text>
+            <View style={styles.saleRow}>
+              <Text accessibilityLabel={`Balance: ${balance} coins`} style={styles.balance}>Balance: {balance} ◉</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={selectedEntity?.kind === 'item' ? `Sell ${selectedName} for ${ITEM_DEFINITIONS[selectedEntity.type].value} coins` : 'Sell unavailable'} accessibilityState={{ disabled: selectedEntity?.kind !== 'item' }} disabled={selectedEntity?.kind !== 'item'} onPress={sellSelected} style={({ pressed }) => [styles.sellButton, selectedEntity?.kind !== 'item' && styles.sellDisabled, pressed && selectedEntity?.kind === 'item' && styles.pressed]}>
+                <Image accessible={false} source={require('./art/sell-icon.png')} resizeMode="contain" style={styles.sellIcon} />
+              </Pressable>
+            </View>
+          </View>
           {full ? <Text style={styles.fullExplanation}>Counter full. Merge matching items to make room.</Text> : null}
         </View>
       </ScrollView>
@@ -186,6 +208,16 @@ const styles = StyleSheet.create({
   boardHeading: { marginTop: 25, marginBottom: 9, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }, sectionTitle: { color: '#294638', fontSize: 19, fontWeight: '800' }, boardCaption: { color: '#6A6C59', fontSize: 12, fontWeight: '600' },
   boardFrame: { backgroundColor: '#AD7953', padding: 3, paddingBottom: 6, borderRadius: 4 },
   board: { flexDirection: 'row', flexWrap: 'wrap' },
+  itemInfo: { marginTop: 10, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: '#DDE8E5', borderColor: '#9BB8AA', borderWidth: 1, borderRadius: 12 },
+  itemInfoHeading: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
+  itemInfoName: { color: '#294638', fontSize: 15, fontWeight: '800' },
+  itemInfoClass: { color: '#53685B', fontSize: 12, fontWeight: '700' },
+  itemInfoUse: { color: '#3F5146', fontSize: 13, lineHeight: 18, marginTop: 4 },
+  saleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 9 },
+  balance: { color: '#294638', fontSize: 14, fontWeight: '800' },
+  sellButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  sellDisabled: { opacity: 0.45 },
+  sellIcon: { width: 42, height: 42 },
   cell: { aspectRatio: 1 },
   draggable: { cursor: 'pointer', ...Platform.select({ web: { touchAction: 'none' }, default: {} }) },
   tile: { flex: 1, backgroundColor: '#E4D2C2' },

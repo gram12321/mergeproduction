@@ -1,4 +1,4 @@
-export type ItemKind = 'grain' | 'flour' | 'bread' | 'sugarcane' | 'iron';
+export type ItemKind = 'grain' | 'flour' | 'bread' | 'sugarcane' | 'iron' | 'coal' | 'coin' | 'purseOfCoins' | 'diamond';
 export type SpawnerKind = 'farm' | 'plantation' | 'mine';
 
 export type Item = { kind: 'item'; type: ItemKind; level: number };
