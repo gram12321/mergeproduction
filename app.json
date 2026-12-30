@@ -3,6 +3,9 @@
     "name": "MergeProduction",
     "slug": "mergeproduction",
     "userInterfaceStyle": "automatic",
-    "plugins": ["expo-router"]
+    "plugins": [
+      "expo-router",
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }]
+    ]
   }
 }

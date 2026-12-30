@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBoardGesture } from '../ui/boardGesture.ts';
 import { useBoardStore } from '../ui/boardStore.ts';
-import { BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS, createInitialBoard, spawnFromSpawner, rechargeSpawner, performMove, sellItem, purchaseSpawner, spawnerOffers } from '../game/core/index.ts';
+import { BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS, createInitialBoard, spawnFromSpawner, rechargeSpawner, performMove, findMergeHints, sellItem, purchaseSpawner, spawnerOffers } from '../game/core/index.ts';
 import { dragPoint } from '../ui/dragGeometry.ts';
 
 test('admin coin additions accept positive safe integers and reject invalid or overflowing amounts', t => {
@@ -198,8 +198,49 @@ test('moving to an empty cell preserves the input and returns the moved item', (
 test('identical grain and flour merge into the next tier at the destination', () => {
   for (const [source, merged] of [[grain, flour], [flour, bread]]) {
     const board = [{ ...source }, { ...source }];
-    assert.deepEqual(performMove(board, 0, 1), { board: [null, merged], outcome: 'merge', item: merged });
+    assert.deepEqual(performMove(board, 0, 1, () => 0.9), { board: [null, merged], outcome: 'merge', item: merged });
     assert.deepEqual(board, [{ ...source }, { ...source }]);
+  }
+});
+
+test('board sounds follow committed actions including repeated invalid moves and bonus placement', t => {
+  const previous = useBoardStore.getState();
+  const events = [];
+  const unsubscribe = useBoardStore.subscribe((next, old) => {
+    if (next.sounds !== old.sounds) events.push(next.sounds);
+  });
+  try {
+    t.mock.method(Math, 'random', () => 0);
+    useBoardStore.setState({ board: [grain, grain, null], selected: null, pending: null });
+    previous.select(0);
+    previous.select(2);
+    previous.move(0, 1);
+    previous.move(0, 1);
+    previous.move(2, 1);
+    assert.deepEqual(events, [['move'], ['invalid'], ['invalid'], ['merge', 'bonus-spawn']]);
+  } finally {
+    unsubscribe();
+    useBoardStore.setState(previous);
+  }
+});
+
+test('merge feedback preserves the original ingredients and excludes unused matches', () => {
+  const previous = useBoardStore.getState();
+  const cane = { kind: 'item', type: 'sugarcane', level: 1 };
+  try {
+    useBoardStore.setState({ board: [grain, grain, grain], pending: null });
+    previous.move(2, 0);
+    assert.deepEqual(useBoardStore.getState().feedback.inputs, [
+      { index: 2, entity: grain }, { index: 0, entity: grain },
+    ]);
+    useBoardStore.setState({ board: [flour, flour, flour, cane] });
+    previous.move(3, 1, { x: 2, y: -10 });
+    assert.deepEqual(useBoardStore.getState().sounds, ['multi-merge']);
+    assert.deepEqual(useBoardStore.getState().feedback.inputs, [
+      { index: 3, entity: cane }, { index: 1, entity: flour }, { index: 0, entity: flour },
+    ]);
+  } finally {
+    useBoardStore.setState(previous);
   }
 });
 
@@ -214,10 +255,21 @@ test('sugarcane completes a cake recipe with two adjacent flours and reports par
   assert.equal(performMove([flour, null, sugarcane, flour], 2, 3).outcome, 'invalid');
 });
 
+test('merge hints include only currently valid pair and three-way participants', () => {
+  const board = [flour, flour, { kind: 'item', type: 'sugarcane', level: 1 }, null];
+  const hints = findMergeHints(board);
+  assert.ok(hints.some(hint => hint.outcome === 'merge' && hint.item.type === 'bread' && hint.participants.includes(0) && hint.participants.includes(1)));
+  assert.ok(hints.some(hint => hint.outcome === 'multi-merge' && hint.item.type === 'cake' && hint.participants.length === 3));
+  assert.equal(findMergeHints([flour, null, { kind: 'item', type: 'sugarcane', level: 1 }, flour]).some(hint => hint.outcome === 'multi-merge'), false);
+});
+
 test('successful merges use base and merged-item bonus chance modifiers', () => {
   const board = [grain, grain];
   const bonusBoard = [grain, grain, null, null];
   const flourBonus = performMove(bonusBoard, 0, 1, (() => { const rolls = [0.019, 0, 0.99]; return () => rolls.shift(); })());
+  assert.equal(flourBonus.bonusIndex, 3);
+  assert.equal(performMove(bonusBoard, 0, 1, () => 0).bonusIndex, 0);
+  assert.equal(performMove(bonusBoard, 0, 1, () => 0.9).bonusIndex, undefined);
   assert.deepEqual(flourBonus.board, [
     null, flour, null, { kind: 'item', type: 'coin', level: 1 },
   ]);

@@ -1,5 +1,5 @@
 import { BONUS_ITEM_BASE_CHANCE, BONUS_ITEM_DEFINITIONS, BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS, SPAWNER_PRICES } from './boardConstants.ts';
-import type { Board, BoardEntity, Item, MoveResult, Spawner, SpawnerKind } from './boardTypes.ts';
+import type { Board, BoardEntity, Item, MergeHint, MoveResult, Spawner, SpawnerKind } from './boardTypes.ts';
 
 export function spawnerOffers(balance: number) {
   return (Object.keys(SPAWNER_PRICES) as SpawnerKind[]).map(type => ({
@@ -131,7 +131,29 @@ export function performMove(board: Board, from: number, to: number, random: () =
     const emptyIndex = randomEmptyIndex(nextBoard, random);
     if (emptyIndex !== -1) {
       nextBoard[emptyIndex] = { kind: 'item', type: selected.item, level: ITEM_DEFINITIONS[selected.item].level };
+      return { board: nextBoard, outcome: 'merge', item: merged, bonusIndex: emptyIndex };
     }
   }
   return { board: nextBoard, outcome: 'merge', item: merged };
+}
+
+
+export function findMergeHints(board: Board): MergeHint[] {
+  const hints: MergeHint[] = [];
+  const seen = new Set<string>();
+  for (let from = 0; from < board.length; from++) {
+    for (let to = 0; to < board.length; to++) {
+      if (from === to) continue;
+      const result = performMove(board, from, to);
+      if ((result.outcome !== 'merge' && result.outcome !== 'multi-merge') || !result.item) continue;
+      const participants = result.participants ?? [from, to];
+      const key = result.outcome === 'merge'
+        ? 'merge:' + Math.min(from, to) + ':' + Math.max(from, to)
+        : 'multi:' + to + ':' + participants.slice().sort((a, b) => a - b).join(':');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      hints.push({ outcome: result.outcome, item: result.item, participants });
+    }
+  }
+  return hints;
 }

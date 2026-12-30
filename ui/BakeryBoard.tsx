@@ -3,12 +3,13 @@ import { AccessibilityInfo, Animated, Image, Platform, Pressable, ScrollView, St
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
-import { BOARD_COLUMNS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS, performMove, rechargeSpawner, type BoardEntity } from '../game/core';
+import { BOARD_COLUMNS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS, findMergeHints, performMove, rechargeSpawner, type BoardEntity } from '../game/core';
 import { SpawnerPicker } from './SpawnerPicker';
 import { PurchaseFireworks } from './PurchaseFireworks';
 import { ItemArt } from './ItemArt';
 import { createBoardGesture } from './boardGesture';
 import { useBoardStore } from './boardStore';
+import { useBoardSounds } from './useBoardSounds';
 import { getSpawnerShade } from './spawnerShade';
 
 type Drag = { item: BoardEntity; target: number | null; source: number };
@@ -49,6 +50,7 @@ function DropOutline({ outcome, reduced, showMark = true }: { outcome: 'move' | 
 }
 
 export function BakeryBoard() {
+  useBoardSounds();
   const { board, balance, selected, message, notice, feedback, select, activateSpawner, sellSelected, pending, buy, finishPurchase } = useBoardStore();
   const [shopOpen, setShopOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(true);
@@ -61,6 +63,7 @@ export function BakeryBoard() {
     const timer = setInterval(() => setClockNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [board]);
+  const gather = useRef(new Animated.Value(1)).current;
   const pulse = useRef(new Animated.Value(1)).current;
   const progress = useRef(new Animated.Value(1)).current;
   const gesture = useMemo(createBoardGesture, []);
@@ -81,24 +84,26 @@ export function BakeryBoard() {
   }, []);
   useEffect(() => { if (notice) AccessibilityInfo.announceForAccessibility(message); }, [message, notice]);
   useLayoutEffect(() => {
-    pulse.stopAnimation();
-    progress.stopAnimation();
-    pulse.setValue(1);
-    progress.setValue(1);
-    if (feedback && !reducedMotion) {
-      progress.setValue(0);
-      const duration = feedback.outcome !== 'move' ? 420 : feedback.offset ? 120 : 200;
-      Animated.timing(progress, { toValue: 1, duration, useNativeDriver: true }).start();
-      if (feedback.outcome !== 'move') {
-        pulse.setValue(0.74);
+    const merging = feedback?.inputs && !reducedMotion;
+    gather.setValue(merging ? 0 : 1);
+    pulse.setValue(merging ? 0.74 : 1);
+    progress.setValue(feedback && !reducedMotion ? 0 : 1);
+    if (!feedback || reducedMotion) return;
+
+    const animation = merging ? Animated.sequence([
+      Animated.timing(gather, { toValue: 1, duration: 380, useNativeDriver: true }),
+      Animated.parallel([
+        Animated.timing(progress, { toValue: 1, duration: 420, useNativeDriver: true }),
         Animated.sequence([
           Animated.timing(pulse, { toValue: 1.12, duration: 130, useNativeDriver: true }),
           Animated.timing(pulse, { toValue: 1, duration: 180, useNativeDriver: true }),
-        ]).start();
-      }
-    }
-    return () => { pulse.stopAnimation(); progress.stopAnimation(); };
-  }, [feedback, reducedMotion, pulse, progress]);
+        ]),
+      ]),
+    ]) : Animated.timing(progress, { toValue: 1, duration: feedback.offset ? 120 : 200, useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
+  }, [feedback, reducedMotion, gather, pulse, progress]);
+  const reveal = gather.interpolate({ inputRange: [0, 0.94, 1], outputRange: [0, 0, 1] });
 
   const cellSize = width / BOARD_COLUMNS;
   const full = board.every((item) => item !== null);
@@ -113,8 +118,16 @@ export function BakeryBoard() {
   const selectedUse = selectedEntity?.kind === 'spawner'
     ? `${selectedSpawner?.charges === 0 ? 'Empty' : 'Charges'}: ${selectedSpawner?.charges ?? 0}/${SPAWNER_DEFINITIONS[selectedEntity.type].maxCharges}.${rechargeSeconds ? ` Next charge in ${rechargeSeconds}s.` : ''} Double-tap to produce ${SPAWNER_DEFINITIONS[selectedEntity.type].spawns.map(({ item }) => names[item]).join(' or ')}.`
     : selectedEntity
-      ? selectedMergeTarget ? `Merge with another ${selectedName} to make ${names[selectedMergeTarget]}.` : 'No merge upgrade is defined for this item yet.'
+        ? selectedMergeTarget ? `Merge with another ${selectedName} to make ${names[selectedMergeTarget]}.` : selectedEntity.type === 'sugarcane' ? 'Drag sugarcane onto either flour when two flour are adjacent to make cake.' : 'No merge upgrade is defined for this item yet.'
       : 'Tap an occupied space to see its class and use.';
+    const readyMerges = useMemo(() => findMergeHints(board), [board]);
+    const readyParticipants = new Set(readyMerges.flatMap(hint => hint.participants));
+    const selectedRecipes = selectedEntity?.kind !== 'item' ? [] : [
+      ...(selectedMergeTarget ? [{ ingredients: [selectedEntity.type, selectedEntity.type] as const, result: selectedMergeTarget }] : []),
+      ...(['flour', 'sugarcane'].includes(selectedEntity.type)
+        ? [{ ingredients: ['flour', 'flour', 'sugarcane'] as const, result: 'cake' as const }]
+        : []),
+    ];
   const lastTap = useRef<{ index: number; time: number } | null>(null);
   const moveX = feedback?.offset?.x ?? (feedback ? ((feedback.from % BOARD_COLUMNS) - (feedback.to % BOARD_COLUMNS)) * cellSize : 0);
   const moveY = feedback?.offset?.y ?? (feedback ? (Math.floor(feedback.from / BOARD_COLUMNS) - Math.floor(feedback.to / BOARD_COLUMNS)) * cellSize : 0);
@@ -131,8 +144,10 @@ export function BakeryBoard() {
       <ScrollView scrollEnabled={!holding} contentContainerStyle={styles.content}>
         <View style={styles.page}>
           <View style={styles.header}>
-            <Image accessible={false} pointerEvents="none" resizeMode="stretch"
-              source={require('./art/bakery-window.png')} style={styles.window} />
+            <View pointerEvents="none" style={styles.window}>
+              <Image accessible={false} resizeMode="stretch"
+                source={require('./art/bakery-window.png')} style={styles.windowImage} />
+            </View>
             <View accessible accessibilityRole="header" accessibilityLabel="Merge Production" style={styles.logo}>
               <Image accessible={false} source={require('./art/grain.png')} style={styles.wheat} />
               <Image accessible={false} source={require('./art/bread.png')} style={styles.loaf} />
@@ -170,6 +185,7 @@ export function BakeryBoard() {
                 ? performMove(board, drag.source, drag.target) : null;
               const outcome = drag?.target === index ? preview?.outcome : null;
               const participant = preview?.outcome === 'multi-merge' && preview.participants?.includes(index);
+              const readyParticipant = !drag && readyParticipants.has(index);
               return <View key={index}
                 style={[styles.cell, { width: `${100 / BOARD_COLUMNS}%`, zIndex: feedback?.to === index ? 1 : 0 }, item && styles.draggable]}
                 onStartShouldSetResponderCapture={() => !!item && width > 0}
@@ -222,20 +238,45 @@ export function BakeryBoard() {
                   }} style={styles.tile}>
                 <View pointerEvents="none" style={[styles.tile, dark && styles.darkTile]}>
                   {item && drag?.source !== index ? (
-                    <Animated.View style={[styles.itemWrap, feedback?.to === index && landing]}>
+                    <Animated.View style={[styles.itemWrap, feedback?.to === index && landing,
+                      feedback?.inputs?.some(input => input.index === index) && { opacity: reveal }]}>
                       <ItemArt entity={item} />
                     </Animated.View>
                   ) : null}
                   {spawner && spawner.charges === 0 && spawner.charging && drag?.source !== index && cellSize > 0 && <SpawnerShade progress={spawner.progress} size={cellSize} empty />}
 
-                  {feedback?.to === index && feedback.outcome === 'merge' && !reducedMotion ? <View pointerEvents="none" accessible={false} style={styles.burst}>
+                  {feedback?.to === index && feedback.outcome === 'merge' && !reducedMotion ? <Animated.View pointerEvents="none" accessible={false} style={[styles.burst, { opacity: reveal }]}>
                     {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y], particle) => <Animated.View key={particle} style={[styles.crumb, { opacity: progress.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] }), transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, x * 25] }) }, { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, y * 25] }) }] }]} />)}
-                  </View> : null}
+                  </Animated.View> : null}
                   {participant && <DropOutline outcome="multi-merge" reduced={reducedMotion} showMark={false} />}
+                  {readyParticipant && <View pointerEvents="none" style={[styles.outline, styles.readyHint]} />}
                   {isSelected && !drag && <View style={[styles.outline, styles.selected]} />}
                   {outcome && <DropOutline outcome={outcome} reduced={reducedMotion} />}
                 </View>
                 </Pressable>
+              </View>;
+            })}
+            {!reducedMotion && cellSize > 0 && feedback?.inputs?.map(({ index, entity }) => {
+              const left = (index % BOARD_COLUMNS) * cellSize;
+              const top = Math.floor(index / BOARD_COLUMNS) * cellSize;
+              const travel = (distance: number) => gather.interpolate({
+                inputRange: [0, 0.18, 1], outputRange: [0, 0, distance],
+              });
+              return <View key={`input-${index}`} pointerEvents="none" aria-hidden
+                style={[styles.dragPreview, { left, top, width: cellSize, height: cellSize }]}>
+                <Animated.View style={[styles.outline, styles.participant, { opacity: gather.interpolate({
+                  inputRange: [0, 0.4, 1], outputRange: [1, 1, 0],
+                }) }]} />
+                <Animated.View style={[styles.itemWrap, {
+                  opacity: gather.interpolate({ inputRange: [0, 0.9, 1], outputRange: [1, 1, 0] }),
+                  transform: [
+                    { translateX: travel((feedback.to % BOARD_COLUMNS) * cellSize - left) },
+                    { translateY: travel(Math.floor(feedback.to / BOARD_COLUMNS) * cellSize - top) },
+                    { scale: gather.interpolate({ inputRange: [0, 0.18, 1], outputRange: [1, 1.08, 0.65] }) },
+                  ],
+                }]}>
+                  <ItemArt entity={entity} />
+                </Animated.View>
               </View>;
             })}
             {drag && cellSize > 0 && (
@@ -254,6 +295,18 @@ export function BakeryBoard() {
               <Text style={styles.itemInfoClass}>{selectedClass}</Text>
             </View>
             <Text style={styles.itemInfoUse}>{selectedUse}</Text>
+            {selectedRecipes.map((recipe, recipeIndex) => (
+              <View key={`recipe-${recipeIndex}`} accessible accessibilityRole="text"
+                accessibilityLabel={`Recipe: ${recipe.ingredients.map(type => names[type]).join(' and ')} makes ${names[recipe.result]}`} style={styles.recipeRow}>
+                {recipe.ingredients.map((type, index) => {
+                  const ingredient = { kind: 'item' as const, type, level: ITEM_DEFINITIONS[type].level };
+                  return <View key={`${type}-${index}`} style={styles.recipeIcon}><ItemArt entity={ingredient} /></View>;
+                })}
+                <Text accessible={false} style={styles.recipeArrow}>→</Text>
+                <View style={[styles.recipeIcon, styles.recipeResult]}><ItemArt entity={{ kind: 'item', type: recipe.result, level: ITEM_DEFINITIONS[recipe.result].level }} /></View>
+                <Text accessible={false} style={styles.recipeName}>{names[recipe.result]}</Text>
+              </View>
+            ))}
             <View style={styles.saleRow}>
               <Text style={styles.saleValue}>{selectedEntity?.kind === 'item' ? `Sell for ${ITEM_DEFINITIONS[selectedEntity.type].value} coins` : ''}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={selectedEntity?.kind === 'item' ? `Sell ${selectedName} for ${ITEM_DEFINITIONS[selectedEntity.type].value} coins` : 'Sell unavailable'} accessibilityState={{ disabled: selectedEntity?.kind !== 'item' }} disabled={selectedEntity?.kind !== 'item'} onPress={sellSelected} style={({ pressed }) => [styles.sellButton, selectedEntity?.kind !== 'item' && styles.sellDisabled, pressed && selectedEntity?.kind === 'item' && styles.pressed]}>
@@ -274,7 +327,8 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 36 },
   page: { width: '100%', maxWidth: 440, alignSelf: 'center' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingTop: 26, paddingBottom: 34, marginBottom: 8 },
-  window: { ...StyleSheet.absoluteFill, left: -20, right: -20, width: undefined, height: undefined },
+  window: StyleSheet.absoluteFill,
+  windowImage: { width: '100%', height: '100%' },
   logo: { width: 52, height: 52, borderRadius: 17, backgroundColor: '#FFE5A8', borderWidth: 2, borderColor: '#CE883C', transform: [{ rotate: '-6deg' }] },
   wheat: { position: 'absolute', width: 38, height: 38, top: -9, right: -5, transform: [{ rotate: '20deg' }] },
   loaf: { position: 'absolute', width: 50, height: 50, left: -5, bottom: -6 },
@@ -295,6 +349,11 @@ const styles = StyleSheet.create({
   itemInfoName: { color: '#294638', fontSize: 15, fontWeight: '800' },
   itemInfoClass: { color: '#53685B', fontSize: 12, fontWeight: '700' },
   itemInfoUse: { color: '#3F5146', fontSize: 13, lineHeight: 18, marginTop: 4 },
+  recipeRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 7 },
+  recipeIcon: { width: 30, height: 30, padding: 2, borderRadius: 6, backgroundColor: '#F6EEE3' },
+  recipeResult: { borderWidth: 1, borderColor: '#B35135' },
+  recipeArrow: { color: '#3F5146', fontSize: 16, fontWeight: '700', marginHorizontal: 2 },
+  recipeName: { color: '#243F34', fontSize: 12, fontWeight: '700', marginLeft: 3 },
   saleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 9 },
   saleValue: { flexShrink: 1, color: '#294638', fontSize: 14, fontWeight: '800' },
   sellButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -314,6 +373,7 @@ const styles = StyleSheet.create({
   move: { borderColor: '#FFF8DC', borderStyle: 'dashed' },
   merge: { borderColor: '#367746' },
   participant: { borderColor: '#367746', borderWidth: 3, backgroundColor: 'rgba(255, 221, 110, 0.3)' },
+  readyHint: { borderColor: '#367746', borderWidth: 2, backgroundColor: 'rgba(255, 221, 110, 0.16)' },
   invalid: { borderColor: '#963C2B' },
   mark: { position: 'absolute', bottom: 0, right: 0, width: 22, lineHeight: 22, textAlign: 'center', borderRadius: 6, backgroundColor: '#FFF8DC', color: '#442D21', fontSize: 20, fontWeight: '900' },
   burst: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }, crumb: { position: 'absolute', width: 7, height: 7, borderRadius: 4, backgroundColor: '#B35135' }, disabledButton: { backgroundColor: '#66786A' },

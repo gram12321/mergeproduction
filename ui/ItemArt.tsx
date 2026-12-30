@@ -2,9 +2,9 @@ import { Image, type ImageSourcePropType } from 'react-native';
 import type { BoardEntity, ItemKind, SpawnerKind } from '../game/core';
 
 const sprites: Record<ItemKind | SpawnerKind, ImageSourcePropType> = {
-  grain: require('./art/grain.png'),
-  flour: require('./art/flour.png'),
-  bread: require('./art/bread.png'),
+  grain: require('./art/grain-blender.png'),
+  flour: require('./art/flour-blender.png'),
+  bread: require('./art/bread-blender.png'),
   cake: require('./art/cake.png'),
   farm: require('./art/farm.png'),
   plantation: require('./art/plantation.png'),
