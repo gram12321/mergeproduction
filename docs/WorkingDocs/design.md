@@ -18,13 +18,14 @@ These are user-approved decisions, not claims that gameplay is implemented; see 
 - Use a 4 × 5 board with at most one entity per tile. A new session starts with only a level 1 farm spawner; other tiles are empty.
 - Items have typed identities and levels: grain level 1, flour level 2, and bread level 3. Spawners have a type and level; the farm is level 1.
 - Double-tap a spawner to produce an item on a random empty tile. Farms produce grain, plantations produce sugarcane, and mines produce iron, coal or diamonds. A full board blocks production.
-- Show a shop icon on the main board when a spawner is affordable. Initial prices are 10 coins for a farm, 30 for a plantation and 100 for a mine. Require an empty tile, charge once, then celebrate with fireworks before placing the spawner.
+- Spawners begin at full charge and have per-kind capacity and continuous wall-clock recharge: farms hold 8 charges and restore 1 every 30 seconds; plantations hold 5 and restore 1 every 60 seconds; mines hold 3 and restore 1 every 120 seconds. Recharge begins after a successful spawn and restores charges incrementally up to capacity using wall-clock time, including time spent with the app backgrounded. A spawn does not reset an active recharge timer; unsuccessful spawns do not consume charge. Because the full board is saved locally, the recharge deadline continues to elapse while the app is backgrounded or closed and is evaluated when the saved spawner is used again.
+- Keep the coin balance and spawner shop icon above the board at every balance. Show prices in a compact picker and disable unavailable purchases. Initial prices are 10 coins for a farm, 30 for a plantation and 100 for a mine. Require an empty tile, charge once, then celebrate with fireworks before placing the spawner.
 - Support dragging an item to a destination and tap-selecting an item followed by tapping a destination. Moving to an empty tile places the item there and empties its source.
 - Moving one grain onto another merges the pair into flour on the destination; moving one flour onto another merges the pair into bread on the destination. Both inputs are consumed and the source becomes empty. Invalid actions leave the board unchanged.
 - Each successful merge has a 1% base chance to add one bonus item. The merged item's optional `bonusitemsspawn` modifier increases that chance relatively: flour +100% yields 2%, and bread +150% yields 2.5%. On a successful bonus roll, select Coin or Purse of coins by weights 4:1 (80%/20%), then place it on a randomly selected empty tile if one is available.
 - Provide reset to restore the initial board with only the farm.
 - Use warm bakery art and support reduced motion without losing essential state or action feedback. See [visual-design.md](visual-design.md) for supplemental art guidance.
-- Prototype progress is session-only: do not save or restore it across sessions. The separately approved SQLite technology does not require persistence in this prototype.
+- Persist and restore the prototype coin balance and full board locally with Expo SQLite. Do not persist transient selection, feedback, purchase-animation, or message state. Persist committed board and balance changes; load the save before enabling gameplay. No save versioning, migration, backend, or cloud sync is included.
 
 ## Approved technology direction
 

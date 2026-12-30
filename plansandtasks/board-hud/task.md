@@ -1,0 +1,1 @@
+Complete: main integrated the header and picker and updated design and gameflow. Picker agent completed compact offers. Type-check, purchase and sale tests (2), and git diff --check passed. No device preview; no blockers.

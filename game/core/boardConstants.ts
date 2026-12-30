@@ -14,6 +14,7 @@ export const ITEM_DEFINITIONS: Readonly<Record<ItemKind, { level: number; value:
   grain: { level: 1, value: 1, mergesInto: 'flour' },
   flour: { level: 2, value: 3, mergesInto: 'bread', bonusitemsspawn: 1 },
   bread: { level: 3, value: 8, bonusitemsspawn: 1.5 },
+  cake: { level: 4, value: 15, bonusitemsspawn: 2 },
 
   //Plantation chain
   sugarcane: { level: 1, value: 2 },
@@ -35,8 +36,8 @@ export const BONUS_ITEM_DEFINITIONS = Object.freeze([
   { item: 'diamond' as const, weight: 0.1 },
 ]);
 
-export const SPAWNER_DEFINITIONS: Readonly<Record<SpawnerKind, { level: number; spawns: readonly { item: ItemKind; weight: number }[] }>> = Object.freeze({
-  farm: { level: 1, spawns: [{ item: 'grain', weight: 1 }] },
-  plantation: { level: 1, spawns: [{ item: 'sugarcane', weight: 1 }] },
-  mine: { level: 1, spawns: [{ item: 'iron', weight: 50 }, { item: 'coal', weight: 49 }, { item: 'diamond', weight: 1 }] },
+export const SPAWNER_DEFINITIONS: Readonly<Record<SpawnerKind, { level: number; maxCharges: number; rechargeIntervalMs: number; spawns: readonly { item: ItemKind; weight: number }[] }>> = Object.freeze({
+  farm: { level: 1, maxCharges: 8, rechargeIntervalMs: 30_000, spawns: [{ item: 'grain', weight: 1 }] },
+  plantation: { level: 1, maxCharges: 5, rechargeIntervalMs: 60_000, spawns: [{ item: 'sugarcane', weight: 1 }] },
+  mine: { level: 1, maxCharges: 3, rechargeIntervalMs: 120_000, spawns: [{ item: 'iron', weight: 50 }, { item: 'coal', weight: 49 }, { item: 'diamond', weight: 1 }] },
 });

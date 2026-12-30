@@ -5,6 +5,7 @@ const sprites: Record<ItemKind | SpawnerKind, ImageSourcePropType> = {
   grain: require('./art/grain.png'),
   flour: require('./art/flour.png'),
   bread: require('./art/bread.png'),
+  cake: require('./art/cake.png'),
   farm: require('./art/farm.png'),
   plantation: require('./art/plantation.png'),
   sugarcane: require('./art/sugarcane.png'),

@@ -1,12 +1,19 @@
 import { create } from 'zustand';
-import { createInitialBoard, performMove, purchaseSpawner, sellItem, spawnFromSpawner, type Board, type SpawnerKind } from '../game/core/index.ts';
+import type { LocalSave } from '../game/persistence/localSave.ts';
+
+function saveLocalState(save: LocalSave) {
+  return import('../game/persistence/localSave.ts').then(module => module.saveLocalState(save));
+}
+import { createInitialBoard, performMove, purchaseSpawner, sellItem, spawnFromSpawner, SPAWNER_DEFINITIONS, type Board, type SpawnerKind } from '../game/core/index.ts';
 
 type DropOffset = { x: number; y: number };
-type Feedback = { from: number; to: number; outcome: 'move' | 'merge'; offset?: DropOffset };
+type Feedback = { from: number; to: number; outcome: 'move' | 'merge' | 'multi-merge'; offset?: DropOffset };
 
 type BoardState = {
   board: Board;
   balance: number;
+  persistenceError: string | null;
+  restore: (save: LocalSave | null) => void;
   pending: ReturnType<typeof purchaseSpawner>;
   buy: (type: SpawnerKind) => void;
   finishPurchase: () => void;
@@ -18,11 +25,17 @@ type BoardState = {
   move: (from: number, to: number, offset?: DropOffset) => void;
   activateSpawner: (index: number) => void;
   sellSelected: () => void;
+  addCoins: (amount: number) => boolean;
+  resetAllCharges: () => void;
 };
 
 export const useBoardStore = create<BoardState>((set, get) => ({
   board: createInitialBoard(),
   balance: 0,
+  persistenceError: null,
+  restore: (save) => {
+    if (save) set({ board: save.board, balance: save.balance });
+  },
   pending: null,
   buy: (type) => {
     const { pending, board, balance } = get();
@@ -36,6 +49,7 @@ export const useBoardStore = create<BoardState>((set, get) => ({
     if (!pending) return;
     set({ board: pending.board, pending: null, selected: pending.index, notice: notice + 1,
       message: `New ${pending.type} placed! Double-tap it to produce an item.` });
+    void saveLocalState({ board: pending.board, balance: get().balance }).catch(() => set({ persistenceError: 'Could not save your game locally.' }));
   },
   selected: null,
   message: 'Move items to merge them, or double-tap the farm to produce grain.',
@@ -60,19 +74,29 @@ export const useBoardStore = create<BoardState>((set, get) => ({
     const { board, notice, pending } = get();
     if (pending) return;
     const result = performMove(board, from, to);
-    const message = result.outcome === 'merge'
+    const message = result.outcome === 'multi-merge'
+      ? `Three-way merge! Made ${result.item?.type}.`
+      : result.outcome === 'merge'
       ? `Merged! Made ${result.item}.`
       : result.outcome === 'move'
         ? `Moved ${result.item?.type ?? 'item'}.`
         : 'That move is not available. Try an empty space or a matching item.';
     set({ board: result.board, selected: null, message, notice: notice + 1, feedback: result.outcome === 'invalid' ? null : { from, to, outcome: result.outcome, offset } });
+    if (result.outcome !== 'invalid') void saveLocalState({ board: result.board, balance: get().balance }).catch(() => set({ persistenceError: 'Could not save your game locally.' }));
   },
   activateSpawner: (index) => {
     const { board, notice, pending } = get();
     if (pending) return;
     const next = spawnFromSpawner(board, index);
-    const added = next.find((entity, slot) => entity !== board[slot]);
-    set({ board: next, selected: null, feedback: null, message: added ? `Produced ${added.type}.` : 'The counter is full. Merge items to make room.', notice: notice + 1 });
+        const added = next.find((entity, slot) => entity !== board[slot] && slot !== index);
+        const spawner = next[index];
+        const message = added
+          ? `Produced ${added.type}. ${spawner?.kind === 'spawner' ? `${spawner.charges} charges remaining.` : ''}`
+          : spawner?.kind === 'spawner' && spawner.charges === 0
+            ? 'This spawner is recharging. Wait for a charge to return.'
+            : 'The counter is full. Merge items to make room.';
+        set({ board: next, selected: null, feedback: null, message, notice: notice + 1 });
+        if (next.some((entity, slot) => entity !== board[slot])) void saveLocalState({ board: next, balance: get().balance }).catch(() => set({ persistenceError: 'Could not save your game locally.' }));
   },
   sellSelected: () => {
     const { board, selected, balance, notice } = get();
@@ -80,5 +104,24 @@ export const useBoardStore = create<BoardState>((set, get) => ({
     const sale = sellItem(board, selected);
     if (!sale) return;
     set({ board: sale.board, balance: balance + sale.value, selected: null, feedback: null, message: `Sold ${sale.item.type} for ${sale.value} coins.`, notice: notice + 1 });
+    void saveLocalState({ board: sale.board, balance: balance + sale.value }).catch(() => set({ persistenceError: 'Could not save your game locally.' }));
+  },
+  resetAllCharges: () => {
+    const { board, balance } = get();
+    const nextBoard = board.map(entity => entity?.kind === 'spawner'
+      ? { ...entity, charges: SPAWNER_DEFINITIONS[entity.type].maxCharges, nextRechargeAt: null }
+      : entity);
+    set({ board: nextBoard, persistenceError: null });
+    void saveLocalState({ board: nextBoard, balance })
+      .catch(() => set({ persistenceError: 'Could not save your game locally.' }));
+  },
+  addCoins: (amount) => {
+    const balance = get().balance;
+    if (!Number.isSafeInteger(amount) || amount <= 0 || !Number.isSafeInteger(balance + amount)) return false;
+    const nextBalance = balance + amount;
+    set({ balance: nextBalance, persistenceError: null });
+    void saveLocalState({ board: get().board, balance: nextBalance })
+      .catch(() => set({ persistenceError: 'Could not save your game locally.' }));
+    return true;
   },
 }));

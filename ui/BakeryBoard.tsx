@@ -2,16 +2,36 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS, performMove, spawnerOffers, type BoardEntity } from '../game/core';
+import { router } from 'expo-router';
+import { BOARD_COLUMNS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS, performMove, rechargeSpawner, type BoardEntity } from '../game/core';
+import { SpawnerPicker } from './SpawnerPicker';
 import { PurchaseFireworks } from './PurchaseFireworks';
 import { ItemArt } from './ItemArt';
 import { createBoardGesture } from './boardGesture';
 import { useBoardStore } from './boardStore';
+import { getSpawnerShade } from './spawnerShade';
 
 type Drag = { item: BoardEntity; target: number | null; source: number };
-const names: Record<BoardEntity['type'], string> = { grain: 'Grain', flour: 'Flour', bread: 'Bread', farm: 'Farm', plantation: 'Plantation', sugarcane: 'Sugarcane', mine: 'Mine', iron: 'Iron', coal: 'Coal', coin: 'Coin', purseOfCoins: 'Purse of coins', diamond: 'Diamond' };
+const names: Record<BoardEntity['type'], string> = { grain: 'Grain', flour: 'Flour', bread: 'Bread', cake: 'Cake', farm: 'Farm', plantation: 'Plantation', sugarcane: 'Sugarcane', mine: 'Mine', iron: 'Iron', coal: 'Coal', coin: 'Coin', purseOfCoins: 'Purse of coins', diamond: 'Diamond' };
 
-function DropOutline({ outcome, reduced }: { outcome: 'move' | 'merge' | 'invalid'; reduced: boolean }) {
+function SpawnerShade({ progress, size, empty }: { progress: number; size: number; empty: boolean }) {
+  const segments = 48;
+  const radius = size * 0.72;
+  const halfWidth = radius * Math.tan(Math.PI / segments) + 0.5;
+  return (
+    <View pointerEvents="none" accessible={false} style={styles.spawnerShade}>
+      {Array.from({ length: segments }, (_, index) => index / segments >= progress && (
+        <View key={index} style={[StyleSheet.absoluteFill, { transform: [{ rotate: `${180 + index * 360 / segments}deg` }] }]}>
+          <View style={{ position: 'absolute', left: size / 2 - halfWidth, top: size / 2, width: 0, height: 0,
+            borderLeftWidth: halfWidth, borderRightWidth: halfWidth, borderBottomWidth: radius,
+            borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: empty ? 'rgba(24, 34, 29, 0.72)' : 'rgba(24, 34, 29, 0.36)' }} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function DropOutline({ outcome, reduced, showMark = true }: { outcome: 'move' | 'merge' | 'multi-merge' | 'invalid'; reduced: boolean; showMark?: boolean }) {
   const reveal = useRef(new Animated.Value(reduced ? 1 : 0)).current;
   useLayoutEffect(() => {
     if (reduced) { reveal.setValue(1); return; }
@@ -20,10 +40,10 @@ function DropOutline({ outcome, reduced }: { outcome: 'move' | 'merge' | 'invali
     return () => animation.stop();
   }, [reduced, reveal]);
   return (
-    <Animated.View pointerEvents="none" style={[styles.outline, styles[outcome], {
+    <Animated.View pointerEvents="none" style={[styles.outline, styles[outcome === 'multi-merge' ? 'participant' : outcome], {
       transform: [{ scale: reveal.interpolate({ inputRange: [0, 1], outputRange: [0.83, 1] }) }],
     }]}>
-      {outcome !== 'move' && <Text style={styles.mark}>{outcome === 'merge' ? '+' : '×'}</Text>}
+      {showMark && outcome !== 'move' && <Text style={styles.mark}>{outcome === 'merge' ? '+' : '×'}</Text>}
     </Animated.View>
   );
 }
@@ -31,11 +51,16 @@ function DropOutline({ outcome, reduced }: { outcome: 'move' | 'merge' | 'invali
 export function BakeryBoard() {
   const { board, balance, selected, message, notice, feedback, select, activateSpawner, sellSelected, pending, buy, finishPurchase } = useBoardStore();
   const [shopOpen, setShopOpen] = useState(false);
-  const offers = spawnerOffers(balance);
-  const affordable = offers.find(offer => offer.affordable);
   const [reducedMotion, setReducedMotion] = useState(true);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [width, setWidth] = useState(0);
+  const [clockNow, setClockNow] = useState(Date.now());
+  useEffect(() => {
+    setClockNow(Date.now());
+    if (!board.some(entity => entity?.kind === 'spawner' && entity.charges < SPAWNER_DEFINITIONS[entity.type].maxCharges)) return;
+    const timer = setInterval(() => setClockNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [board]);
   const pulse = useRef(new Animated.Value(1)).current;
   const progress = useRef(new Animated.Value(1)).current;
   const gesture = useMemo(createBoardGesture, []);
@@ -62,9 +87,9 @@ export function BakeryBoard() {
     progress.setValue(1);
     if (feedback && !reducedMotion) {
       progress.setValue(0);
-      const duration = feedback.outcome === 'merge' ? 320 : feedback.offset ? 120 : 200;
+      const duration = feedback.outcome !== 'move' ? 420 : feedback.offset ? 120 : 200;
       Animated.timing(progress, { toValue: 1, duration, useNativeDriver: true }).start();
-      if (feedback.outcome === 'merge') {
+      if (feedback.outcome !== 'move') {
         pulse.setValue(0.74);
         Animated.sequence([
           Animated.timing(pulse, { toValue: 1.12, duration: 130, useNativeDriver: true }),
@@ -81,15 +106,19 @@ export function BakeryBoard() {
   const selectedName = selectedEntity ? names[selectedEntity.type] : 'Nothing selected';
   const selectedClass = selectedEntity?.kind === 'spawner' ? 'Spawner' : selectedEntity ? 'Merge item' : 'Select an item on the board';
   const selectedMergeTarget = selectedEntity?.kind === 'item' ? ITEM_DEFINITIONS[selectedEntity.type].mergesInto : undefined;
+  const selectedSpawner = selectedEntity?.kind === 'spawner' ? rechargeSpawner(selectedEntity, clockNow) : null;
+  const rechargeSeconds = selectedSpawner?.nextRechargeAt === null || selectedSpawner?.nextRechargeAt === undefined
+    ? 0
+    : Math.max(0, Math.ceil((selectedSpawner.nextRechargeAt - clockNow) / 1000));
   const selectedUse = selectedEntity?.kind === 'spawner'
-    ? `Double-tap to produce ${SPAWNER_DEFINITIONS[selectedEntity.type].spawns.map(({ item }) => names[item]).join(' or ')}.`
+    ? `${selectedSpawner?.charges === 0 ? 'Empty' : 'Charges'}: ${selectedSpawner?.charges ?? 0}/${SPAWNER_DEFINITIONS[selectedEntity.type].maxCharges}.${rechargeSeconds ? ` Next charge in ${rechargeSeconds}s.` : ''} Double-tap to produce ${SPAWNER_DEFINITIONS[selectedEntity.type].spawns.map(({ item }) => names[item]).join(' or ')}.`
     : selectedEntity
       ? selectedMergeTarget ? `Merge with another ${selectedName} to make ${names[selectedMergeTarget]}.` : 'No merge upgrade is defined for this item yet.'
       : 'Tap an occupied space to see its class and use.';
   const lastTap = useRef<{ index: number; time: number } | null>(null);
   const moveX = feedback?.offset?.x ?? (feedback ? ((feedback.from % BOARD_COLUMNS) - (feedback.to % BOARD_COLUMNS)) * cellSize : 0);
   const moveY = feedback?.offset?.y ?? (feedback ? (Math.floor(feedback.from / BOARD_COLUMNS) - Math.floor(feedback.to / BOARD_COLUMNS)) * cellSize : 0);
-  const landing = feedback?.outcome === 'merge' ? { transform: [{ scale: pulse }] } : {
+  const landing = feedback?.outcome !== 'move' && feedback ? { transform: [{ scale: pulse }] } : {
     transform: [
       { translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [moveX, 0] }) },
       { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [moveY, 0] }) },
@@ -97,37 +126,37 @@ export function BakeryBoard() {
   };
   return (
     <SafeAreaView style={styles.safe}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
+      <Image accessible={false} pointerEvents="none" source={require('./art/painted-counter.png')} style={styles.counter} />
       <ScrollView scrollEnabled={!holding} contentContainerStyle={styles.content}>
         <View style={styles.page}>
-          <View style={styles.header}><Text style={styles.brand}>MERGEPRODUCTION</Text><Text style={styles.headerDetail}>THE LITTLE BAKERY</Text></View>
-          <Text accessibilityRole="header" style={styles.title}>A little room{ '\n' }to <Text style={styles.titleAccent}>make more.</Text></Text>
-          <Text style={styles.intro}>A cozy counter for your next good idea.</Text>
-          <View style={styles.boardHeading}>
-            <Text accessibilityRole="header" style={styles.sectionTitle}>Your counter</Text>
-            {affordable && !pending ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={`Spawner shop, ${balance} coins`}
-                accessibilityState={{ expanded: shopOpen }} disabled={holding}
-                onPress={() => setShopOpen(!shopOpen)} style={styles.shopButton}>
-                <Image accessible={false} source={require('./art/purse-of-coins.png')} style={styles.shopIcon} />
-                <Text style={styles.shopLabel}>{shopOpen ? 'Close' : '+ Spawner'}</Text>
-              </Pressable>
-            ) : <Text style={styles.boardCaption}>{BOARD_COLUMNS} × {BOARD_ROWS} spaces</Text>}
-          </View>
-          {shopOpen && affordable && !pending && (
-            <View style={styles.shop}>
-              <Text style={styles.balance}>{balance} coins · {full ? 'Clear a tile to buy' : 'Choose a spawner'}</Text>
-              {offers.map(({ type, price, affordable: canPay }) => (
-                <Pressable key={type} accessibilityRole="button" disabled={!canPay || full || holding}
-                  accessibilityLabel={`Buy ${names[type]} for ${price} coins`}
-                  onPress={() => { setShopOpen(false); buy(type); }}
-                  style={({ pressed }) => [styles.offer, (!canPay || full) && styles.sellDisabled, pressed && styles.pressed]}>
-                  <View style={styles.shopIcon}><ItemArt entity={{ kind: 'spawner', type, level: SPAWNER_DEFINITIONS[type].level }} /></View>
-                  <Text style={styles.balance}>{names[type]}</Text>
-                  <Text style={styles.price}>{canPay && !full ? 'Buy · ' : ''}{price} coins</Text>
-                </Pressable>
-              ))}
+          <View style={styles.header}>
+            <Image accessible={false} pointerEvents="none" resizeMode="stretch"
+              source={require('./art/bakery-window.png')} style={styles.window} />
+            <View accessible accessibilityRole="header" accessibilityLabel="Merge Production" style={styles.logo}>
+              <Image accessible={false} source={require('./art/grain.png')} style={styles.wheat} />
+              <Image accessible={false} source={require('./art/bread.png')} style={styles.loaf} />
             </View>
+            <View accessible accessibilityLabel={`Balance: ${balance} coins`} style={styles.wallet}>
+              <Image accessible={false} source={require('./art/coin.png')} style={styles.coin} />
+              <Text adjustsFontSizeToFit numberOfLines={1} style={styles.amount}>{balance.toLocaleString()}</Text>
+            </View>
+            {Platform.OS === 'web' && typeof window !== 'undefined' && ['localhost', '127.0.0.1', '[::1]', '::1'].includes(window.location.hostname) && (
+              <Pressable accessibilityRole="link" accessibilityLabel="Open admin dashboard" onPress={() => router.push('/admin')} style={styles.adminButton}>
+                <Text style={styles.adminButtonText}>Admin</Text>
+              </Pressable>
+            )}
+            <Pressable accessibilityRole="button" accessibilityLabel="Spawner shop"
+              accessibilityState={{ expanded: shopOpen, disabled: holding || !!pending }} disabled={holding || !!pending}
+              onPress={() => setShopOpen(open => !open)}
+              style={({ pressed }) => [styles.shopButton, shopOpen && styles.shopOpen, pressed && styles.pressed]}>
+              <Image accessible={false} source={require('./art/purse-of-coins.png')} style={styles.shopIcon} />
+              <View style={styles.badge}><Text allowFontScaling={false} style={styles.sign}>{shopOpen ? '×' : '+'}</Text></View>
+            </Pressable>
+          </View>
+          {shopOpen && !pending && (
+            <SpawnerPicker balance={balance} full={full} holding={holding}
+              onBuy={type => { setShopOpen(false); buy(type); }} />
           )}
           <View style={styles.boardFrame}>
           <View pointerEvents={pending ? 'none' : 'auto'} accessibilityElementsHidden={!!pending}
@@ -135,9 +164,12 @@ export function BakeryBoard() {
             onLayout={({ nativeEvent }) => { cancel(); setWidth(nativeEvent.layout.width); }} style={styles.board}>
             {board.map((item, index) => {
               const isSelected = selected === index;
+              const spawner = item?.kind === 'spawner' ? { ...getSpawnerShade(item, clockNow), type: item.type } : null;
               const dark = (Math.floor(index / BOARD_COLUMNS) + index % BOARD_COLUMNS) % 2 === 1;
-              const outcome = drag?.target === index && drag.source !== index
-                ? performMove(board, drag.source, index).outcome : null;
+              const preview = drag?.target !== null && drag?.target !== undefined && drag.source !== drag.target
+                ? performMove(board, drag.source, drag.target) : null;
+              const outcome = drag?.target === index ? preview?.outcome : null;
+              const participant = preview?.outcome === 'multi-merge' && preview.participants?.includes(index);
               return <View key={index}
                 style={[styles.cell, { width: `${100 / BOARD_COLUMNS}%`, zIndex: feedback?.to === index ? 1 : 0 }, item && styles.draggable]}
                 onStartShouldSetResponderCapture={() => !!item && width > 0}
@@ -194,9 +226,12 @@ export function BakeryBoard() {
                       <ItemArt entity={item} />
                     </Animated.View>
                   ) : null}
+                  {spawner && spawner.charges === 0 && spawner.charging && drag?.source !== index && cellSize > 0 && <SpawnerShade progress={spawner.progress} size={cellSize} empty />}
+
                   {feedback?.to === index && feedback.outcome === 'merge' && !reducedMotion ? <View pointerEvents="none" accessible={false} style={styles.burst}>
                     {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y], particle) => <Animated.View key={particle} style={[styles.crumb, { opacity: progress.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] }), transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [0, x * 25] }) }, { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, y * 25] }) }] }]} />)}
                   </View> : null}
+                  {participant && <DropOutline outcome="multi-merge" reduced={reducedMotion} showMark={false} />}
                   {isSelected && !drag && <View style={[styles.outline, styles.selected]} />}
                   {outcome && <DropOutline outcome={outcome} reduced={reducedMotion} />}
                 </View>
@@ -220,7 +255,7 @@ export function BakeryBoard() {
             </View>
             <Text style={styles.itemInfoUse}>{selectedUse}</Text>
             <View style={styles.saleRow}>
-              <Text accessibilityLabel={`Balance: ${balance} coins`} style={styles.balance}>Balance: {balance} ◉</Text>
+              <Text style={styles.saleValue}>{selectedEntity?.kind === 'item' ? `Sell for ${ITEM_DEFINITIONS[selectedEntity.type].value} coins` : ''}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={selectedEntity?.kind === 'item' ? `Sell ${selectedName} for ${ITEM_DEFINITIONS[selectedEntity.type].value} coins` : 'Sell unavailable'} accessibilityState={{ disabled: selectedEntity?.kind !== 'item' }} disabled={selectedEntity?.kind !== 'item'} onPress={sellSelected} style={({ pressed }) => [styles.sellButton, selectedEntity?.kind !== 'item' && styles.sellDisabled, pressed && selectedEntity?.kind === 'item' && styles.pressed]}>
                 <Image accessible={false} source={require('./art/sell-icon.png')} resizeMode="contain" style={styles.sellIcon} />
               </Pressable>
@@ -234,17 +269,26 @@ export function BakeryBoard() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F9F4E9' }, content: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 36 }, page: { width: '100%', maxWidth: 440, alignSelf: 'center' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }, brand: { color: '#315244', fontSize: 11, letterSpacing: 1.1, fontWeight: '800', flexShrink: 1 }, headerDetail: { color: '#805A43', fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
-  title: { color: '#243F34', fontSize: 38, lineHeight: 42, fontWeight: '800', letterSpacing: -1, marginTop: 25 }, titleAccent: { color: '#B35135' }, intro: { color: '#5D6A59', fontSize: 15, lineHeight: 22, marginTop: 8 },
-  boardHeading: { marginTop: 25, marginBottom: 9, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }, sectionTitle: { color: '#294638', fontSize: 19, fontWeight: '800' }, boardCaption: { color: '#6A6C59', fontSize: 12, fontWeight: '600' },
-  shopButton: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#315244', borderRadius: 24, paddingHorizontal: 12, minHeight: 46 },
-  shopLabel: { fontWeight: '800', color: '#FFF8DC' },
-  shopIcon: { width: 34, height: 34 },
-  shop: { backgroundColor: '#FFF5DF', borderRadius: 14, padding: 12, gap: 6, marginBottom: 10 },
-  offer: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 8, backgroundColor: '#F3E2C7', borderRadius: 10 },
-  price: { marginLeft: 'auto', color: '#66462D', fontWeight: '700', flexShrink: 1 },
-  boardFrame: { backgroundColor: '#AD7953', padding: 3, paddingBottom: 6, borderRadius: 4 },
+  safe: { flex: 1, backgroundColor: '#37736B' },
+  counter: { position: 'absolute', width: '100%', height: '100%', top: 0, left: 0 },
+  content: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 36 },
+  page: { width: '100%', maxWidth: 440, alignSelf: 'center' },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingTop: 26, paddingBottom: 34, marginBottom: 8 },
+  window: { ...StyleSheet.absoluteFill, left: -20, right: -20, width: undefined, height: undefined },
+  logo: { width: 52, height: 52, borderRadius: 17, backgroundColor: '#FFE5A8', borderWidth: 2, borderColor: '#CE883C', transform: [{ rotate: '-6deg' }] },
+  wheat: { position: 'absolute', width: 38, height: 38, top: -9, right: -5, transform: [{ rotate: '20deg' }] },
+  loaf: { position: 'absolute', width: 50, height: 50, left: -5, bottom: -6 },
+  adminButton: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 12, backgroundColor: '#243F34' },
+  adminButtonText: { color: '#FFF8DC', fontSize: 13, fontWeight: '700' },
+  wallet: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#243F34', borderRadius: 20, minHeight: 34, paddingRight: 16, flexShrink: 1 },
+  coin: { width: 44, height: 44, marginVertical: -5, marginLeft: -7 },
+  amount: { flexShrink: 1, minWidth: 48, textAlign: 'center', color: '#FFF8DC', fontSize: 18, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  shopButton: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: '#315244', borderBottomWidth: 3, borderColor: '#19392D' },
+  shopOpen: { backgroundColor: '#A04A30', borderColor: '#71311E' },
+  shopIcon: { width: 43, height: 43 },
+  badge: { position: 'absolute', right: -3, bottom: -4, width: 22, height: 22, borderRadius: 11, backgroundColor: '#FFE295', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#94632C' },
+  sign: { color: '#243F34', fontSize: 18, lineHeight: 20, fontWeight: '900' },
+  boardFrame: { backgroundColor: '#AD7953', padding: 3, paddingBottom: 6, borderRadius: 4, boxShadow: '0 3px 0 #71462F, 0 6px 8px #183F3955' },
   board: { flexDirection: 'row', flexWrap: 'wrap' },
   itemInfo: { marginTop: 10, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: '#DDE8E5', borderColor: '#9BB8AA', borderWidth: 1, borderRadius: 12 },
   itemInfoHeading: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
@@ -252,7 +296,7 @@ const styles = StyleSheet.create({
   itemInfoClass: { color: '#53685B', fontSize: 12, fontWeight: '700' },
   itemInfoUse: { color: '#3F5146', fontSize: 13, lineHeight: 18, marginTop: 4 },
   saleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 9 },
-  balance: { color: '#294638', fontSize: 14, fontWeight: '800' },
+  saleValue: { flexShrink: 1, color: '#294638', fontSize: 14, fontWeight: '800' },
   sellButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   sellDisabled: { opacity: 0.45 },
   sellIcon: { width: 42, height: 42 },
@@ -261,13 +305,19 @@ const styles = StyleSheet.create({
   tile: { flex: 1, backgroundColor: '#E4D2C2' },
   darkTile: { backgroundColor: '#D2BAAA' },
   itemWrap: { flex: 1 },
+  spawnerShade: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
+  chargeBadge: { position: 'absolute', bottom: 3, right: 3, paddingHorizontal: 4, paddingVertical: 1, borderRadius: 5, backgroundColor: '#315244' },
+  emptyChargeBadge: { backgroundColor: '#8E3529' },
+  chargeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   outline: { position: 'absolute', top: 2, bottom: 2, left: 2, right: 2, borderWidth: 3, borderRadius: 9 },
   selected: { borderColor: '#285941' },
   move: { borderColor: '#FFF8DC', borderStyle: 'dashed' },
   merge: { borderColor: '#367746' },
+  participant: { borderColor: '#367746', borderWidth: 3, backgroundColor: 'rgba(255, 221, 110, 0.3)' },
   invalid: { borderColor: '#963C2B' },
   mark: { position: 'absolute', bottom: 0, right: 0, width: 22, lineHeight: 22, textAlign: 'center', borderRadius: 6, backgroundColor: '#FFF8DC', color: '#442D21', fontSize: 20, fontWeight: '900' },
-  burst: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }, crumb: { position: 'absolute', width: 7, height: 7, borderRadius: 4, backgroundColor: '#B35135' }, disabledButton: { backgroundColor: '#66786A' }, fullExplanation: { color: '#674831', fontSize: 14, lineHeight: 20, marginTop: 10, fontWeight: '600' },
+  burst: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' }, crumb: { position: 'absolute', width: 7, height: 7, borderRadius: 4, backgroundColor: '#B35135' }, disabledButton: { backgroundColor: '#66786A' },
+  fullExplanation: { color: '#674831', backgroundColor: '#FFF5DF', padding: 10, borderRadius: 10, fontSize: 14, lineHeight: 20, marginTop: 10, fontWeight: '600' },
   dragPreview: { position: 'absolute', left: 0, top: 0, zIndex: 2 },
   message: { color: '#375441', fontSize: 14, lineHeight: 20, fontWeight: '700', marginTop: 12, minHeight: 40 }, actions: { flexDirection: 'row', gap: 10, marginTop: 10 }, primaryButton: { backgroundColor: '#315D46', borderRadius: 13, minHeight: 54, flex: 1, paddingHorizontal: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, primaryText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' }, primaryPlus: { color: '#FFFFFF', fontSize: 25, fontWeight: '400' }, resetButton: { borderColor: '#9C785C', borderWidth: 1, borderRadius: 13, minHeight: 54, paddingHorizontal: 22, justifyContent: 'center' }, resetText: { color: '#674831', fontSize: 15, fontWeight: '700' }, pressed: { opacity: 0.72 },
   instructions: { borderTopWidth: 1, borderTopColor: '#DFD0B8', marginTop: 25, paddingTop: 18 }, instructionsTitle: { color: '#294638', fontSize: 17, fontWeight: '800' }, instructionsText: { color: '#5D5C4D', fontSize: 14, lineHeight: 21, marginTop: 7 },

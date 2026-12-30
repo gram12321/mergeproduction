@@ -12,13 +12,15 @@ The approved mobile stack is recorded in [design.md](design.md). The provisional
 
 The grain, flour, and bread 320 Ã— 320 transparent PNGs in [`ui/art`](../../ui/art/) were drawn programmatically for this prototype on 2026-12-30. The farm spawner icon was generated for this prototype on 2026-12-30 and is stored alongside them. The plantation, sugarcane, mine, and iron PNGs were also generated as original prototype artwork on 2026-12-30 and exported at 320 Ã— 320 with transparency. No external artwork or pixels from the reference were used. These are for prototype review; distribution approval is pending under the shipping gate below.
 
+The [bakery window](../../ui/art/bakery-window.png) and [painted counter](../../ui/art/painted-counter.png) are original programmatically drawn prototype backgrounds. Keep the window behind the top bar and the wood grain outside the tiles so neither competes with the items.
+
 ## Theme and style: the little bakery
 
 The board should feel like a bakery counter with little objects you can pick up, not a grid of buttons. Use a quiet, gapless checkerboard of square tiles and a thin wood-toned rim. Leave empty squares unmarked. Put most of the contrast, color, and detail into the items so players can scan a crowded board without reading labels.
 
 | Role | Prototype color |
 |---|---|
-| Page background | Warm cream `#F9F4E9` |
+| Counter background | Painted teal `#37736B` with subtle wood grain |
 | Light / dark tiles | Biscuit `#E4D2C2` / toasted biscuit `#D2BAAA` |
 | Board rim | Warm wood `#AD7953` |
 | Heading / accent | Deep green `#243F34` / terracotta `#B35135` |
@@ -119,3 +121,7 @@ These are research examples, not MergeProduction requirements or asset licenses.
 - Local context: [project overview](../../readme.md), [design authority](design.md), and [implementation status](gameflow.md).
 - Companion guidance (does not choose art direction): [2D game art](../../skills/best-practices/2d-game-art/SKILL.md) and [merge-board UX](../../skills/best-practices/merge-board-ux/SKILL.md). [Pixi 2D](../../skills/best-practices/pixi-2d/SKILL.md) and the official [PixiJS v8 events](https://pixijs.com/8.x/guides/components/events), [assets](https://pixijs.com/8.x/guides/components/assets), and [performance tips](https://pixijs.com/8.x/guides/concepts/performance-tips) are historical references only, not the approved renderer.
 - Accessibility references, not a selected conformance target: W3C WAI guidance on [contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and [use of color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html).
+
+**Cake prototype asset:** Original AI-generated artwork for the prototype, exported as `ui/art/cake.png` at 320 × 320 PNG with transparency. Use a distinct round, layered sponge cake with pale frosting and berry garnish; preserve a bold silhouette that reads differently from the low, plain bread loaf at small sizes. Rights review and formal distribution approval are not recorded; distribution remains blocked pending the shipping gate below.
+
+**Multi-way merge preview:** While a valid three-item recipe is targeted, outline and softly pulse every consumed item—including the dragged item and both stationary flour items—with a shared warm highlight and a clear “3” cue. Keep the target outline visibly distinct from ordinary pair merges. The cue must identify the exact participants, not just the destination, and reduced-motion mode must retain a static, high-contrast participant treatment until the drag ends.

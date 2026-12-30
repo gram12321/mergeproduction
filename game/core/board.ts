@@ -13,13 +13,13 @@ export function purchaseSpawner(board: Board, balance: number, type: SpawnerKind
   const index = randomEmptyIndex(board, random);
   if (index === -1) return null;
   const next = board.slice();
-  next[index] = { kind: 'spawner', type, level: SPAWNER_DEFINITIONS[type].level };
+  next[index] = { kind: 'spawner', type, level: SPAWNER_DEFINITIONS[type].level, charges: SPAWNER_DEFINITIONS[type].maxCharges, nextRechargeAt: null };
   return { board: next, balance: balance - offer.price, type, index };
 }
 
 export function createInitialBoard(): Board {
   const board: Board = Array(BOARD_COLUMNS * BOARD_ROWS).fill(null);
-  board[0] = { kind: 'spawner', type: 'farm', level: SPAWNER_DEFINITIONS.farm.level };
+  board[0] = { kind: 'spawner', type: 'farm', level: SPAWNER_DEFINITIONS.farm.level, charges: SPAWNER_DEFINITIONS.farm.maxCharges, nextRechargeAt: null };
   return board;
 }
 
@@ -33,11 +33,30 @@ function randomEmptyIndex(board: Board, random: () => number): number {
   return emptyIndices[Math.floor(random() * emptyIndices.length)];
 }
 
-export function spawnFromSpawner(board: Board, index: number, random: () => number = Math.random): Board {
+export function rechargeSpawner(spawner: Spawner, now: number): Spawner {
+  const definition = SPAWNER_DEFINITIONS[spawner.type];
+  const charges = Math.min(spawner.charges, definition.maxCharges);
+  if (charges >= definition.maxCharges || spawner.nextRechargeAt === null) return { ...spawner, charges, nextRechargeAt: null };
+  const elapsedIntervals = Math.floor((now - spawner.nextRechargeAt) / definition.rechargeIntervalMs) + 1;
+  if (elapsedIntervals <= 0) return { ...spawner, charges };
+  const recharged = Math.min(definition.maxCharges, charges + elapsedIntervals);
+  return {
+    ...spawner,
+    charges: recharged,
+    nextRechargeAt: recharged === definition.maxCharges
+      ? null
+      : spawner.nextRechargeAt + elapsedIntervals * definition.rechargeIntervalMs,
+  };
+}
+
+export function spawnFromSpawner(board: Board, index: number, random: () => number = Math.random, now = Date.now()): Board {
   const nextBoard = board.slice();
-  const spawner = board[index];
-  const emptyIndex = randomEmptyIndex(nextBoard, random);
-  if (spawner?.kind === 'spawner' && emptyIndex !== -1) {
+  const source = board[index];
+  if (source?.kind !== 'spawner') return nextBoard;
+  const spawner = rechargeSpawner(source, now);
+  nextBoard[index] = spawner;
+  const emptyIndex = spawner.charges > 0 ? randomEmptyIndex(nextBoard, random) : -1;
+    if (emptyIndex !== -1) {
     const definition = SPAWNER_DEFINITIONS[spawner.type];
     const roll = random();
     const totalWeight = definition.spawns.reduce((total, outcome) => total + outcome.weight, 0);
@@ -47,6 +66,12 @@ export function spawnFromSpawner(board: Board, index: number, random: () => numb
       return threshold < 0;
     }) ?? definition.spawns[definition.spawns.length - 1];
     nextBoard[emptyIndex] = { kind: 'item', type: selected.item, level: ITEM_DEFINITIONS[selected.item].level };
+    const remaining = spawner.charges - 1;
+    nextBoard[index] = {
+      ...spawner,
+      charges: remaining,
+      nextRechargeAt: remaining === definition.maxCharges ? null : spawner.nextRechargeAt ?? now + definition.rechargeIntervalMs,
+    };
   }
   return nextBoard;
 }
@@ -80,6 +105,14 @@ export function performMove(board: Board, from: number, to: number, random: () =
     nextBoard[from] = null;
     nextBoard[to] = source;
     return { board: nextBoard, outcome: 'move', item: isItem(source) ? source : null };
+  }
+  if (isItem(source) && isItem(target) && source.type === 'sugarcane' && target.type === 'flour') {
+    const neighbors = [to - BOARD_COLUMNS, to + BOARD_COLUMNS, to % BOARD_COLUMNS > 0 ? to - 1 : -1, to % BOARD_COLUMNS < BOARD_COLUMNS - 1 ? to + 1 : -1];
+    const neighbor = neighbors.find(index => index >= 0 && index < board.length && index !== from && board[index]?.kind === 'item' && board[index]?.type === 'flour');
+    if (neighbor === undefined) return invalid();
+    const merged: Item = { kind: 'item', type: 'cake', level: ITEM_DEFINITIONS.cake.level };
+    nextBoard[from] = null; nextBoard[neighbor] = null; nextBoard[to] = merged;
+    return { board: nextBoard, outcome: 'multi-merge', item: merged, participants: [from, to, neighbor] };
   }
   if (!isItem(source) || !isItem(target) || source.type !== target.type) return invalid();
   const mergedType = ITEM_DEFINITIONS[source.type].mergesInto;

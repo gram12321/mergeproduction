@@ -2,8 +2,35 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBoardGesture } from '../ui/boardGesture.ts';
 import { useBoardStore } from '../ui/boardStore.ts';
-import { BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS, createInitialBoard, spawnFromSpawner, performMove, sellItem, purchaseSpawner, spawnerOffers } from '../game/core/index.ts';
+import { BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS, createInitialBoard, spawnFromSpawner, rechargeSpawner, performMove, sellItem, purchaseSpawner, spawnerOffers } from '../game/core/index.ts';
 import { dragPoint } from '../ui/dragGeometry.ts';
+
+test('admin coin additions accept positive safe integers and reject invalid or overflowing amounts', t => {
+  const store = useBoardStore;
+  t.after(() => store.setState(store.getInitialState()));
+  store.setState({ balance: 12 });
+  const addCoins = store.getState().addCoins;
+  assert.equal(addCoins(30), true);
+  assert.equal(store.getState().balance, 42);
+  for (const amount of [0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER]) assert.equal(addCoins(amount), false);
+  assert.equal(store.getState().balance, 42);
+});
+
+test('admin can refill every spawner without changing other board state or balance', t => {
+  const store = useBoardStore;
+  t.after(() => store.setState(store.getInitialState()));
+  const farm = { kind: 'spawner', type: 'farm', level: 1, charges: 0, nextRechargeAt: 5000 };
+  const plantation = { kind: 'spawner', type: 'plantation', level: 1, charges: 2, nextRechargeAt: 6000 };
+  const board = [farm, { kind: 'item', type: 'grain', level: 1 }, plantation];
+  store.setState({ board, balance: 42 });
+  store.getState().resetAllCharges();
+  assert.deepEqual(store.getState().board, [
+    { ...farm, charges: 8, nextRechargeAt: null },
+    board[1],
+    { ...plantation, charges: 5, nextRechargeAt: null },
+  ]);
+  assert.equal(store.getState().balance, 42);
+});
 
 test('each spawner becomes affordable at its price and occupies only an empty tile', () => {
   const board = createInitialBoard();
@@ -13,7 +40,7 @@ test('each spawner becomes affordable at its price and occupies only an empty ti
     const result = purchaseSpawner(board, price, type, () => 0);
     assert.equal(result.balance, 0);
     assert.equal(result.board[0], board[0]);
-    assert.deepEqual(result.board[1], { kind: 'spawner', type, level: 1 });
+    assert.deepEqual(result.board[1], { kind: 'spawner', type, level: 1, charges: { farm: 8, plantation: 5, mine: 3 }[type], nextRechargeAt: null });
     assert.equal(board[1], null);
   }
 });
@@ -97,28 +124,48 @@ test('drag hit testing excludes the outer edges even when the sprite overlaps th
 const grain = { kind: 'item', type: 'grain', level: 1 };
 const flour = { kind: 'item', type: 'flour', level: 2 };
 const bread = { kind: 'item', type: 'bread', level: 3 };
-const farm = { kind: 'spawner', type: 'farm', level: 1 };
+const farm = { kind: 'spawner', type: 'farm', level: 1, charges: 8, nextRechargeAt: null };
 
 test('level 1 plantation is defined to spawn level 1 sugarcane without merge progression', () => {
-  assert.deepEqual(SPAWNER_DEFINITIONS.plantation, { level: 1, spawns: [{ item: 'sugarcane', weight: 1 }] });
+  assert.deepEqual(SPAWNER_DEFINITIONS.plantation, { level: 1, maxCharges: 5, rechargeIntervalMs: 60000, spawns: [{ item: 'sugarcane', weight: 1 }] });
   assert.deepEqual(ITEM_DEFINITIONS.sugarcane, { level: 1, value: 2 });
 });
 
 test('level 1 mine is defined to spawn level 1 iron or coal', () => {
-  assert.deepEqual(SPAWNER_DEFINITIONS.mine, { level: 1, spawns: [{ item: 'iron', weight: 50 }, { item: 'coal', weight: 49 }, { item: 'diamond', weight: 1 }] });
+  assert.deepEqual(SPAWNER_DEFINITIONS.mine, { level: 1, maxCharges: 3, rechargeIntervalMs: 120000, spawns: [{ item: 'iron', weight: 50 }, { item: 'coal', weight: 49 }, { item: 'diamond', weight: 1 }] });
   assert.deepEqual(ITEM_DEFINITIONS.iron, { level: 1, value: 3 });
-  assert.deepEqual(ITEM_DEFINITIONS.coal, { level: 1, value: 1 });
+  assert.deepEqual(ITEM_DEFINITIONS.coal, { level: 1, value: 3 });
   assert.deepEqual(ITEM_DEFINITIONS.diamond, { level: 3, value: 8 });
 });
 
 test('mine spawning selects weighted outcomes and a random empty cell', () => {
-  const mine = { kind: 'spawner', type: 'mine', level: 1 };
+  const mine = { kind: 'spawner', type: 'mine', level: 1, charges: 3, nextRechargeAt: null };
   const board = [mine, null, bread, null];
-  const ironSpawn = spawnFromSpawner(board, 0, (() => { const rolls = [0.99, 0.499]; return () => rolls.shift(); })());
-  const coalSpawn = spawnFromSpawner(board, 0, (() => { const rolls = [0, 0.5]; return () => rolls.shift(); })());
-  assert.deepEqual(ironSpawn, [mine, null, bread, { kind: 'item', type: 'iron', level: 1 }]);
-  assert.deepEqual(coalSpawn, [mine, { kind: 'item', type: 'coal', level: 1 }, bread, null]);
+  const ironSpawn = spawnFromSpawner(board, 0, (() => { const rolls = [0.99, 0.499]; return () => rolls.shift(); })(), 1000);
+    const coalSpawn = spawnFromSpawner(board, 0, (() => { const rolls = [0, 0.5]; return () => rolls.shift(); })(), 1000);
+    const depletedMine = { ...mine, charges: 2, nextRechargeAt: 121000 };
+    assert.deepEqual(ironSpawn, [depletedMine, null, bread, { kind: 'item', type: 'iron', level: 1 }]);
+    assert.deepEqual(coalSpawn, [depletedMine, { kind: 'item', type: 'coal', level: 1 }, bread, null]);
   assert.deepEqual(board, [mine, null, bread, null]);
+});
+
+test('spawners regain one charge per interval on a continuous, capped schedule', () => {
+  const depleted = { ...farm, charges: 0, nextRechargeAt: 30000 };
+  assert.deepEqual(rechargeSpawner(depleted, 29999), depleted);
+  assert.deepEqual(rechargeSpawner(depleted, 30000), { ...farm, charges: 1, nextRechargeAt: 60000 });
+  assert.deepEqual(rechargeSpawner(depleted, 240000), farm);
+});
+
+test('successful spawns preserve the first recharge deadline; full boards do not spend charges', () => {
+  const charged = { ...farm, charges: 4, nextRechargeAt: 30000 };
+  const board = [charged, null, null];
+  const next = spawnFromSpawner(board, 0, () => 0, 10000);
+  assert.equal(next[0].charges, 3);
+  assert.equal(next[0].nextRechargeAt, 30000);
+  const full = [charged, bread];
+  assert.deepEqual(spawnFromSpawner(full, 0, () => 0, 40000), [{ ...farm, charges: 5, nextRechargeAt: 60000 }, bread]);
+    const empty = { ...farm, charges: 0, nextRechargeAt: 30000 };
+    assert.deepEqual(spawnFromSpawner([empty, null], 0, () => 0, 29999), [empty, null]);
 });
 
 test('initial board has only a level 1 farm and empty remaining cells', () => {
@@ -133,7 +180,7 @@ test('initial board has only a level 1 farm and empty remaining cells', () => {
 
 test('farm spawning selects a random empty cell without mutating input or spawning on a full board', () => {
   const board = [farm, bread, null, grain, null];
-  assert.deepEqual(spawnFromSpawner(board, 0, (() => { const rolls = [0.99]; return () => rolls.shift(); })()), [farm, bread, null, grain, grain]);
+  assert.deepEqual(spawnFromSpawner(board, 0, (() => { const rolls = [0.99]; return () => rolls.shift(); })(), 0), [{ ...farm, charges: 7, nextRechargeAt: 30000 }, bread, null, grain, grain]);
   assert.deepEqual(board, [farm, bread, null, grain, null]);
   const full = [farm, bread];
   assert.deepEqual(spawnFromSpawner(full, 0), full);
@@ -154,6 +201,17 @@ test('identical grain and flour merge into the next tier at the destination', ()
     assert.deepEqual(performMove(board, 0, 1), { board: [null, merged], outcome: 'merge', item: merged });
     assert.deepEqual(board, [{ ...source }, { ...source }]);
   }
+});
+
+test('sugarcane completes a cake recipe with two adjacent flours and reports participants', () => {
+  const sugarcane = { kind: 'item', type: 'sugarcane', level: 1 };
+  const board = [flour, flour, sugarcane, null];
+  const result = performMove(board, 2, 1);
+  assert.equal(result.outcome, 'multi-merge');
+  assert.deepEqual(result.participants, [2, 1, 0]);
+  assert.deepEqual(result.board, [null, { kind: 'item', type: 'cake', level: 4 }, null, null]);
+  assert.deepEqual(board, [flour, flour, sugarcane, null]);
+  assert.equal(performMove([flour, null, sugarcane, flour], 2, 3).outcome, 'invalid');
 });
 
 test('successful merges use base and merged-item bonus chance modifiers', () => {
@@ -198,6 +256,6 @@ test('selling an item removes it and returns its configured value without mutati
 
 test('all configured items have the requested sale value', () => {
   assert.deepEqual(Object.fromEntries(Object.entries(ITEM_DEFINITIONS).map(([item, definition]) => [item, definition.value])), {
-    grain: 1, flour: 3, bread: 8, sugarcane: 2, iron: 3, coal: 1, coin: 1, purseOfCoins: 3, diamond: 8,
+    grain: 1, flour: 3, bread: 8, cake: 15, sugarcane: 2, iron: 3, coal: 3, coin: 1, purseOfCoins: 3, diamond: 8,
   });
 });
