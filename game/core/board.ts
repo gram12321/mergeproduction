@@ -1,5 +1,21 @@
-import { BONUS_ITEM_BASE_CHANCE, BONUS_ITEM_DEFINITIONS, BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS } from './boardConstants.ts';
-import type { Board, BoardEntity, Item, MoveResult, Spawner } from './boardTypes.ts';
+import { BONUS_ITEM_BASE_CHANCE, BONUS_ITEM_DEFINITIONS, BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS, SPAWNER_PRICES } from './boardConstants.ts';
+import type { Board, BoardEntity, Item, MoveResult, Spawner, SpawnerKind } from './boardTypes.ts';
+
+export function spawnerOffers(balance: number) {
+  return (Object.keys(SPAWNER_PRICES) as SpawnerKind[]).map(type => ({
+    type, price: SPAWNER_PRICES[type], affordable: balance >= SPAWNER_PRICES[type],
+  }));
+}
+
+export function purchaseSpawner(board: Board, balance: number, type: SpawnerKind, random = Math.random) {
+  const offer = spawnerOffers(balance).find(entry => entry.type === type);
+  if (!offer?.affordable) return null;
+  const index = randomEmptyIndex(board, random);
+  if (index === -1) return null;
+  const next = board.slice();
+  next[index] = { kind: 'spawner', type, level: SPAWNER_DEFINITIONS[type].level };
+  return { board: next, balance: balance - offer.price, type, index };
+}
 
 export function createInitialBoard(): Board {
   const board: Board = Array(BOARD_COLUMNS * BOARD_ROWS).fill(null);

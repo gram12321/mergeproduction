@@ -3,6 +3,12 @@ import type { ItemKind, SpawnerKind } from './boardTypes.ts';
 export const BOARD_COLUMNS = 4;
 export const BOARD_ROWS = 5;
 
+export const SPAWNER_PRICES: Readonly<Record<SpawnerKind, number>> = Object.freeze({
+  farm: 10,
+  plantation: 30,
+  mine: 100,
+});
+
 export const ITEM_DEFINITIONS: Readonly<Record<ItemKind, { level: number; value: number; mergesInto?: ItemKind; bonusitemsspawn?: number }>> = Object.freeze({
   //Farm chain
   grain: { level: 1, value: 1, mergesInto: 'flour' },

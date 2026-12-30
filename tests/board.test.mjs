@@ -1,8 +1,45 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBoardGesture } from '../ui/boardGesture.ts';
+import { useBoardStore } from '../ui/boardStore.ts';
+import { BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS, createInitialBoard, spawnFromSpawner, performMove, sellItem, purchaseSpawner, spawnerOffers } from '../game/core/index.ts';
 import { dragPoint } from '../ui/dragGeometry.ts';
-import { BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS, createInitialBoard, spawnFromSpawner, performMove, sellItem } from '../game/core/index.ts';
+
+test('each spawner becomes affordable at its price and occupies only an empty tile', () => {
+  const board = createInitialBoard();
+  for (const [type, price] of [['farm', 10], ['plantation', 30], ['mine', 100]]) {
+    assert.equal(spawnerOffers(price - 1).find(o => o.type === type).affordable, false);
+    assert.equal(purchaseSpawner(board, price - 1, type), null);
+    const result = purchaseSpawner(board, price, type, () => 0);
+    assert.equal(result.balance, 0);
+    assert.equal(result.board[0], board[0]);
+    assert.deepEqual(result.board[1], { kind: 'spawner', type, level: 1 });
+    assert.equal(board[1], null);
+  }
+});
+
+test('purchases charge once and wait for the celebration before placement', t => {
+  const store = useBoardStore;
+  t.after(() => store.setState(store.getInitialState()));
+  const board = createInitialBoard();
+  store.setState({ balance: 140, board: board.map(() => board[0]) });
+  const { buy, finishPurchase, activateSpawner } = store.getState();
+  buy('mine');
+  assert.equal(store.getState().balance, 140);
+  assert.equal(store.getState().pending, null);
+  store.setState({ board });
+  buy('plantation');
+  buy('mine');
+  activateSpawner(0);
+  assert.equal(store.getState().balance, 110);
+  assert.equal(store.getState().board, board);
+  finishPurchase();
+  finishPurchase();
+  const placed = store.getState().board;
+  assert.deepEqual(placed.filter(Boolean).map(entity => entity.type), ['farm', 'plantation']);
+  activateSpawner(placed.findIndex(entity => entity?.type === 'plantation'));
+  assert.ok(store.getState().board.some(entity => entity?.type === 'sugarcane'));
+});
 
 test('a fast drag keeps the pressed tile and uses release coordinates for the target and offset', () => {
   const rect = { x: 15, y: 120, width: 320 };

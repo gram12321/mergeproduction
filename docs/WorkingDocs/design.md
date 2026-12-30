@@ -17,7 +17,8 @@ These are user-approved decisions, not claims that gameplay is implemented; see 
 
 - Use a 4 × 5 board with at most one entity per tile. A new session starts with only a level 1 farm spawner; other tiles are empty.
 - Items have typed identities and levels: grain level 1, flour level 2, and bread level 3. Spawners have a type and level; the farm is level 1.
-- Double-tapping the farm spawns one level 1 grain on a randomly selected empty tile. When the board is full, the farm cannot spawn.
+- Double-tap a spawner to produce an item on a random empty tile. Farms produce grain, plantations produce sugarcane, and mines produce iron, coal or diamonds. A full board blocks production.
+- Show a shop icon on the main board when a spawner is affordable. Initial prices are 10 coins for a farm, 30 for a plantation and 100 for a mine. Require an empty tile, charge once, then celebrate with fireworks before placing the spawner.
 - Support dragging an item to a destination and tap-selecting an item followed by tapping a destination. Moving to an empty tile places the item there and empties its source.
 - Moving one grain onto another merges the pair into flour on the destination; moving one flour onto another merges the pair into bread on the destination. Both inputs are consumed and the source becomes empty. Invalid actions leave the board unchanged.
 - Each successful merge has a 1% base chance to add one bonus item. The merged item's optional `bonusitemsspawn` modifier increases that chance relatively: flour +100% yields 2%, and bread +150% yields 2.5%. On a successful bonus roll, select Coin or Purse of coins by weights 4:1 (80%/20%), then place it on a randomly selected empty tile if one is available.

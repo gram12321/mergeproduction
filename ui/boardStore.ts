@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { createInitialBoard, performMove, sellItem, spawnFromSpawner, type Board } from '../game/core';
+import { createInitialBoard, performMove, purchaseSpawner, sellItem, spawnFromSpawner, type Board, type SpawnerKind } from '../game/core/index.ts';
 
 type DropOffset = { x: number; y: number };
 type Feedback = { from: number; to: number; outcome: 'move' | 'merge'; offset?: DropOffset };
@@ -7,6 +7,9 @@ type Feedback = { from: number; to: number; outcome: 'move' | 'merge'; offset?: 
 type BoardState = {
   board: Board;
   balance: number;
+  pending: ReturnType<typeof purchaseSpawner>;
+  buy: (type: SpawnerKind) => void;
+  finishPurchase: () => void;
   selected: number | null;
   message: string;
   notice: number;
@@ -20,12 +23,27 @@ type BoardState = {
 export const useBoardStore = create<BoardState>((set, get) => ({
   board: createInitialBoard(),
   balance: 0,
+  pending: null,
+  buy: (type) => {
+    const { pending, board, balance } = get();
+    if (pending) return;
+    const purchase = purchaseSpawner(board, balance, type);
+    if (!purchase) return;
+    set({ pending: purchase, balance: purchase.balance, selected: null, feedback: null });
+  },
+  finishPurchase: () => {
+    const { pending, notice } = get();
+    if (!pending) return;
+    set({ board: pending.board, pending: null, selected: pending.index, notice: notice + 1,
+      message: `New ${pending.type} placed! Double-tap it to produce an item.` });
+  },
   selected: null,
   message: 'Move items to merge them, or double-tap the farm to produce grain.',
   notice: 0,
   feedback: null,
   select: (index) => {
-    const { board, selected, notice } = get();
+    const { board, selected, notice, pending } = get();
+    if (pending) return;
     if (selected === null) {
       if (board[index] === null) {
         set({ message: 'Choose an item first, or double-tap the farm to produce grain.', notice: notice + 1 });
@@ -39,7 +57,8 @@ export const useBoardStore = create<BoardState>((set, get) => ({
     }
   },
   move: (from, to, offset) => {
-    const { board, notice } = get();
+    const { board, notice, pending } = get();
+    if (pending) return;
     const result = performMove(board, from, to);
     const message = result.outcome === 'merge'
       ? `Merged! Made ${result.item}.`
@@ -49,10 +68,11 @@ export const useBoardStore = create<BoardState>((set, get) => ({
     set({ board: result.board, selected: null, message, notice: notice + 1, feedback: result.outcome === 'invalid' ? null : { from, to, outcome: result.outcome, offset } });
   },
   activateSpawner: (index) => {
-    const { board, notice } = get();
+    const { board, notice, pending } = get();
+    if (pending) return;
     const next = spawnFromSpawner(board, index);
-    const added = next.some((entity, slot) => entity !== board[slot]);
-    set({ board: next, selected: null, feedback: null, message: added ? 'Farm produced grain.' : 'The counter is full. Merge items to make room.', notice: notice + 1 });
+    const added = next.find((entity, slot) => entity !== board[slot]);
+    set({ board: next, selected: null, feedback: null, message: added ? `Produced ${added.type}.` : 'The counter is full. Merge items to make room.', notice: notice + 1 });
   },
   sellSelected: () => {
     const { board, selected, balance, notice } = get();
