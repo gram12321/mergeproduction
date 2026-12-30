@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBoardGesture } from '../ui/boardGesture.ts';
 import { dragPoint } from '../ui/dragGeometry.ts';
-import { BOARD_COLUMNS, BOARD_ROWS, createInitialBoard, spawnGrain, performMove } from '../game/core/index.ts';
+import { BOARD_COLUMNS, BOARD_ROWS, createInitialBoard, spawnFromSpawner, performMove } from '../game/core/index.ts';
 
 test('a fast drag keeps the pressed tile and uses release coordinates for the target and offset', () => {
   const rect = { x: 15, y: 120, width: 320 };
@@ -57,47 +57,51 @@ test('drag hit testing excludes the outer edges even when the sprite overlaps th
   assert.equal(dragPoint({ ...rect, width: 0 }, 15, 120).target, null);
 });
 
-test('initial board has two grains and empty remaining cells', () => {
+const grain = { kind: 'item', type: 'grain', level: 1 };
+const flour = { kind: 'item', type: 'flour', level: 2 };
+const bread = { kind: 'item', type: 'bread', level: 3 };
+const farm = { kind: 'spawner', type: 'farm', level: 1 };
+
+test('initial board has only a level 1 farm and empty remaining cells', () => {
   const board = createInitialBoard();
   assert.equal(BOARD_COLUMNS, 4);
   assert.equal(BOARD_ROWS, 5);
   assert.equal(board.length, 20);
-  assert.deepEqual(board.slice(0, 2), ['grain', 'grain']);
-  assert.ok(board.slice(2).every((item) => item === null));
-  assert.notStrictEqual(board, createInitialBoard());
+  assert.deepEqual(board[0], farm);
+  assert.ok(board.slice(1).every((item) => item === null));
+  assert.ok(board.slice(3).every((item) => item === null));
 });
 
-test('spawning fills the first empty cell without changing the input, including a full board', () => {
-  const board = ['bread', null, 'grain', null];
-  assert.deepEqual(spawnGrain(board), ['bread', 'grain', 'grain', null]);
-  assert.deepEqual(board, ['bread', null, 'grain', null]);
-  const full = ['grain', 'bread'];
-  const result = spawnGrain(full);
-  assert.deepEqual(result, full);
-  assert.notStrictEqual(result, full);
+test('farm spawning fills first empty cell and does not mutate input or spawn on a full board', () => {
+  const board = [farm, bread, null, grain];
+  assert.deepEqual(spawnFromSpawner(board, 0), [farm, bread, grain, grain]);
+  assert.deepEqual(board, [farm, bread, null, grain]);
+  const full = [farm, bread];
+  assert.deepEqual(spawnFromSpawner(full, 0), full);
+  assert.notStrictEqual(spawnFromSpawner(full, 0), full);
 });
 
 test('moving to an empty cell preserves the input and returns the moved item', () => {
-  const board = ['grain', null, 'bread'];
+  const board = [grain, null, bread];
   const result = performMove(board, 0, 1);
-  assert.deepEqual(result, { board: [null, 'grain', 'bread'], outcome: 'move', item: 'grain' });
-  assert.deepEqual(board, ['grain', null, 'bread']);
+  assert.deepEqual(result, { board: [null, grain, bread], outcome: 'move', item: grain });
+  assert.deepEqual(board, [grain, null, bread]);
   assert.notStrictEqual(result.board, board);
 });
 
 test('identical grain and flour merge into the next tier at the destination', () => {
-  for (const [source, merged] of [['grain', 'flour'], ['flour', 'bread']]) {
-    const board = [source, source];
+  for (const [source, merged] of [[grain, flour], [flour, bread]]) {
+    const board = [{ ...source }, { ...source }];
     assert.deepEqual(performMove(board, 0, 1), { board: [null, merged], outcome: 'merge', item: merged });
-    assert.deepEqual(board, [source, source]);
+    assert.deepEqual(board, [{ ...source }, { ...source }]);
   }
 });
 
 test('invalid moves leave the board unchanged and report no item', () => {
-  const board = ['grain', 'flour', 'bread', 'bread', null];
+  const board = [grain, flour, bread, bread, null];
   for (const [from, to] of [[0, 1], [2, 3], [4, 0], [0, 0], [-1, 0], [0, 5], [0.5, 1], [0, NaN], [Infinity, 0]]) {
     const result = performMove(board, from, to);
     assert.deepEqual(result, { board, outcome: 'invalid', item: null });
-    assert.deepEqual(board, ['grain', 'flour', 'bread', 'bread', null]);
+    assert.deepEqual(board, [grain, flour, bread, bread, null]);
   }
 });

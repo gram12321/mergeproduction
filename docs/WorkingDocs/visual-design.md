@@ -12,6 +12,34 @@ The approved mobile stack is recorded in [design.md](design.md). The provisional
 
 The three 320 × 320 transparent PNGs in [`ui/art`](../../ui/art/) were drawn programmatically for this prototype on 2026-12-30. No external artwork or pixels from the reference were used. They are for prototype review; distribution approval is pending under the shipping gate below.
 
+## Theme and style: the little bakery
+
+The board should feel like a bakery counter with little objects you can pick up, not a grid of buttons. Use a quiet, gapless checkerboard of square tiles and a thin wood-toned rim. Leave empty squares unmarked. Put most of the contrast, color, and detail into the items so players can scan a crowded board without reading labels.
+
+| Role | Prototype color |
+|---|---|
+| Page background | Warm cream `#F9F4E9` |
+| Light / dark tiles | Biscuit `#E4D2C2` / toasted biscuit `#D2BAAA` |
+| Board rim | Warm wood `#AD7953` |
+| Heading / accent | Deep green `#243F34` / terracotta `#B35135` |
+
+Use illustrated 2D objects with rounded, slightly exaggerated proportions and enough visible top surface to suggest depth. Light them from the upper left. Use warm brown edges and soft contact shadows rather than heavy black outlines. Keep each object recognizable by shape and one or two bold details; don't distinguish tiers by recoloring the same silhouette. Draw drop cues separately from the art: move the full-color sprite instead of laying a translucent duplicate over the destination. Keep the target outline and symbols legible without animation.
+
+## How to create a board item icon
+
+1. **Start with the silhouette.** Sketch one object on a transparent square. Make it readable in solid black before shading. Match the visual scale of the existing sprites: as a starting point, fill about 80–90% of the canvas along the object's longest axis, leaving room for the shadow. Center by eye; don't stretch a wide object to match a tall one.
+2. **Block in color and volume.** Use two or three large value areas: a light-facing plane, a midtone body, and a darker lower-right side. Add a narrow warm edge where the object needs separation from the board. Keep the perspective slightly elevated rather than straight overhead or strictly isometric.
+3. **Add one identifying detail.** Use a few large strokes or shapes that will survive downscaling. Add small highlights only where they describe the material, such as a golden shine on crust or a soft fold in cloth. Avoid text, photo textures, decorative frames, and tiny details that turn to noise.
+4. **Ground the sprite.** Add a small, soft, warm-brown shadow just beneath the base, offset slightly down and right. Keep it close to the object and fully inside the canvas. Don't paint in the tile, a selection ring, a glow, or any drag effect.
+5. **Preview in context.** Compare against the existing set on both tile colors at the smallest intended in-game size. For an early check, downscale to 64 × 64 px and try grayscale. Check whether each item is recognizable, whether adjacent icons have similar visual weight, and whether the edges stay clean against both backgrounds. Simplify the silhouette or enlarge its identifying detail before adding more contrast or texture.
+6. **Export and hand off.** Export a square **320 × 320 sRGB PNG with transparency** matching the prototype assets. Use a stable lowercase filename, for example `flour.png`, and put it in [`ui/art`](../../ui/art/). Keep the editable source or reproducible drawing script, and record its origin and approval in the asset record below. For an approved item type, add the PNG to the typed sprite map in [`ItemArt.tsx`](../../ui/ItemArt.tsx); this mapping changes the illustration, not gameplay rules.
+
+| Example | Silhouette to keep | Detail that makes it recognizable |
+|---|---|---|
+| [Grain](../../ui/art/grain.png) | Tall, fanned bundle | Large golden kernels and a red tie near the base |
+| [Flour](../../ui/art/flour.png) | Upright sack with gathered neck and broad base | Cream folds and a blue patch with a wheat emblem, not lettering |
+| [Bread](../../ui/art/bread.png) | Low, wide oval loaf on a gentle diagonal | Bold scoring cuts and a toasted lower crust |
+
 ## Fillable art and presentation brief
 
 - **Brief owner / status / date:** [Fill in]

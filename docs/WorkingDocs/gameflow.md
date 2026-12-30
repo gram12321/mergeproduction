@@ -8,11 +8,11 @@ The Expo Router route renders an early, session-only board prototype. Its behavi
 
 ### First playable board — source implemented
 
-- [`game/core/board.ts`](../../game/core/board.ts) creates a 4 × 5 board with two grain, spawns grain in the first empty slot, and applies moves and merges without mutating the input. Grain merges into flour and flour into bread; invalid moves leave contents unchanged.
+- [`game/core/board.ts`](../../game/core/board.ts) creates a 4 × 5 board with only a level 1 farm. Typed entities carry a category, identity and level; farm activation fills the first empty slot with grain. Item merges advance grain to level 2 flour and flour to level 3 bread without mutating input. Invalid merges leave contents unchanged.
 - [`ui/boardStore.ts`](../../ui/boardStore.ts) holds board and transient interaction state in memory and calls the domain operations. There is no save or restore implementation.
-- [`ui/BakeryBoard.tsx`](../../ui/BakeryBoard.tsx) renders the checkerboard with [`ItemArt`](../../ui/ItemArt.tsx), tap/drag handlers, reset and spawn controls, full-board explanation and status announcements. The route is [`app/index.tsx`](../../app/index.tsx).
+- [`ui/BakeryBoard.tsx`](../../ui/BakeryBoard.tsx) renders the checkerboard with [`ItemArt`](../../ui/ItemArt.tsx), tap/drag handlers, double-tap farm production, reset, full-board explanation and status announcements. The route is [`app/index.tsx`](../../app/index.tsx).
 - [`dragPoint`](../../ui/dragGeometry.ts) keeps the drop target under the finger while lifting the illustration above it. The board outlines empty spaces, marks merges with `+` and blocked targets with `×`, and settles moves from the release offset. Reduced motion keeps the cues without the outline, landing or merge animations.
-- On 2026-12-29, `node --test tests\board.test.mjs` passed five focused domain tests and `pnpm exec tsc --noEmit` passed. The Node runner emits a module-type warning. A temporary `pnpm start --localhost --port 18971` server returned the Android development bundle with the prototype UI text; it was stopped after the check.
+- On 2026-12-30, `node --test tests\board.test.mjs` passed ten focused tests and `pnpm exec tsc --noEmit` passed after introducing item definitions and farm production. The Node runner emits a module-type warning. The Node runner emits a module-type warning. A temporary `pnpm start --localhost --port 18971` server returned the Android development bundle with the prototype UI text; it was stopped after the check.
 - [`boardGesture`](../../ui/boardGesture.ts) records the pressed tile and distinguishes a tap from a drag after six units of movement. On 2026-12-30, Playwright reproduced the mouse drag regression and verified drag-to-empty, drag-to-merge and click-to-merge after the fix in the local browser preview.
 - **Native device/emulator verification:** not run. Browser checks do not verify native touch or animation feel.
 

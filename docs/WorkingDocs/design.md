@@ -15,11 +15,12 @@ The following decisions apply to the prototype only; future product direction re
 
 These are user-approved decisions, not claims that gameplay is implemented; see [gameflow.md](gameflow.md) for source-confirmed status.
 
-- Use a 4 × 5 board with at most one item per tile. A new session starts with two grain items; other tiles are empty.
-- A button spawns one grain on the first empty tile. Disable it when the board is full. The ordering used to determine the first empty tile remains to be specified.
+- Use a 4 × 5 board with at most one entity per tile. A new session starts with only a level 1 farm spawner; other tiles are empty.
+- Items have typed identities and levels: grain level 1, flour level 2, and bread level 3. Spawners have a type and level; the farm is level 1.
+- Double-tapping the farm spawns one level 1 grain in the first empty tile. When the board is full, the farm cannot spawn.
 - Support dragging an item to a destination and tap-selecting an item followed by tapping a destination. Moving to an empty tile places the item there and empties its source.
 - Moving one grain onto another merges the pair into flour on the destination; moving one flour onto another merges the pair into bread on the destination. Both inputs are consumed and the source becomes empty. Invalid actions leave the board unchanged.
-- Provide reset to restore the initial board with two grain items.
+- Provide reset to restore the initial board with only the farm.
 - Use warm bakery art and support reduced motion without losing essential state or action feedback. See [visual-design.md](visual-design.md) for supplemental art guidance.
 - Prototype progress is session-only: do not save or restore it across sessions. The separately approved SQLite technology does not require persistence in this prototype.
 
@@ -51,7 +52,7 @@ Resolve questions deliberately before treating a proposal as product behavior. P
 
 ### Board and merge rules
 
-- What ordering determines the prototype's first empty tile, and where are its initial grain items placed?
+- What progression, costs, or limits should govern spawner production beyond the level 1 farm prototype?
 - For the broader game, can the board change shape or size, and how should a large board remain operable on a phone?
 - What feedback and cancellation behavior should accompany prototype interactions?
 - Beyond the approved prototype pairs, which items count as identical, which properties affect identity, and what grouping or adjacency rules apply?

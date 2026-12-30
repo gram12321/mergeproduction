@@ -1,18 +1,23 @@
-import { BOARD_COLUMNS, BOARD_ROWS, NEXT_ITEM } from './boardConstants.ts';
-import type { Board, MoveResult } from './boardTypes.ts';
+import { BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS } from './boardConstants.ts';
+import type { Board, BoardEntity, Item, MoveResult, Spawner } from './boardTypes.ts';
 
 export function createInitialBoard(): Board {
   const board: Board = Array(BOARD_COLUMNS * BOARD_ROWS).fill(null);
-  board[0] = 'grain';
-  board[1] = 'grain';
+  board[0] = { kind: 'spawner', type: 'farm', level: SPAWNER_DEFINITIONS.farm.level };
   return board;
 }
 
-export function spawnGrain(board: Board): Board {
+export function isItem(entity: BoardEntity): entity is Item {
+  return entity.kind === 'item';
+}
+
+export function spawnFromSpawner(board: Board, index: number): Board {
   const nextBoard = board.slice();
+  const spawner = board[index];
   const emptyIndex = nextBoard.indexOf(null);
-  if (emptyIndex !== -1) {
-    nextBoard[emptyIndex] = 'grain';
+  if (spawner?.kind === 'spawner' && emptyIndex !== -1) {
+    const definition = SPAWNER_DEFINITIONS[spawner.type];
+    nextBoard[emptyIndex] = { kind: 'item', type: definition.spawns, level: ITEM_DEFINITIONS[definition.spawns].level };
   }
   return nextBoard;
 }
@@ -37,12 +42,12 @@ export function performMove(board: Board, from: number, to: number): MoveResult 
   if (target === null) {
     nextBoard[from] = null;
     nextBoard[to] = source;
-    return { board: nextBoard, outcome: 'move', item: source };
+    return { board: nextBoard, outcome: 'move', item: isItem(source) ? source : null };
   }
-  const merged = source === target ? NEXT_ITEM[source] : undefined;
-  if (merged === undefined) {
-    return invalid();
-  }
+  if (!isItem(source) || !isItem(target) || source.type !== target.type) return invalid();
+  const mergedType = ITEM_DEFINITIONS[source.type].mergesInto;
+  if (mergedType === undefined) return invalid();
+  const merged: Item = { kind: 'item', type: mergedType, level: ITEM_DEFINITIONS[mergedType].level };
   nextBoard[from] = null;
   nextBoard[to] = merged;
   return { board: nextBoard, outcome: 'merge', item: merged };
