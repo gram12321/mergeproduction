@@ -30,6 +30,6 @@ test('recharge adds one charge per elapsed interval and caps at capacity', () =>
 test('a full board or a depleted spawner does not consume charge or spawn an item', () => {
   const partial = { ...farm, charges: 0, nextRechargeAt: 30_000 };
   assert.deepEqual(spawnFromSpawner([partial, null], 0, () => 0, 29_999), [partial, null]);
-  const full = [{ ...farm, charges: 3, nextRechargeAt: 30_000 }, { kind: 'item', type: 'grain', level: 1 }];
+  const full = [{ ...farm, charges: 3, nextRechargeAt: 30_000 }, { kind: 'item', type: 'grain', level: 1, sizeLevel: 1 }];
   assert.deepEqual(spawnFromSpawner(full, 0, () => 0, 10_000), full);
 });

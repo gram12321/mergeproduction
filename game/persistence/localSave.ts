@@ -1,5 +1,5 @@
 import * as SQLite from 'expo-sqlite';
-import { BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS } from '../core/boardConstants.ts';
+import { BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, MAX_SIZE_LEVEL, SPAWNER_DEFINITIONS } from '../core/boardConstants.ts';
 import type { Board, BoardEntity, ItemKind, SpawnerKind } from '../core/boardTypes.ts';
 import { createInitialBoard } from '../core/board.ts';
 
@@ -31,7 +31,9 @@ function isEntity(value: unknown): value is BoardEntity | null {
   if (value === null) return true;
   if (!isRecord(value) || !Number.isInteger(value.level)) return false;
   if (value.kind === 'item') {
-    return typeof value.type === 'string' && value.type in ITEM_DEFINITIONS && value.level === ITEM_DEFINITIONS[value.type as ItemKind].level;
+    return typeof value.type === 'string' && value.type in ITEM_DEFINITIONS &&
+      value.level === ITEM_DEFINITIONS[value.type as ItemKind].level &&
+      Number.isInteger(value.sizeLevel) && (value.sizeLevel as number) >= 1 && (value.sizeLevel as number) <= MAX_SIZE_LEVEL;
   }
   if (value.kind === 'spawner') {
     return typeof value.type === 'string' && value.type in SPAWNER_DEFINITIONS &&

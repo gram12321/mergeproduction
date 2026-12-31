@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBoardGesture } from '../ui/boardGesture.ts';
 import { useBoardStore } from '../ui/boardStore.ts';
-import { BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS, createInitialBoard, spawnFromSpawner, rechargeSpawner, performMove, findMergeHints, sellItem, purchaseSpawner, spawnerOffers } from '../game/core/index.ts';
+import { BOARD_COLUMNS, BOARD_ROWS, CRAFT_RECIPES, ITEM_DEFINITIONS, SIZE_UNIT_COUNTS, SIZE_VALUE_MULTIPLIERS, SPAWNER_DEFINITIONS, createInitialBoard, spawnFromSpawner, rechargeSpawner, performMove, findMergeHints, sellItem, purchaseSpawner, spawnerOffers, getItemValue, getRecipeProfit, getBonusSpawnChance } from '../game/core/index.ts';
 import { dragPoint } from '../ui/dragGeometry.ts';
 
 test('admin coin additions accept positive safe integers and reject invalid or overflowing amounts', t => {
@@ -21,7 +21,7 @@ test('admin can refill every spawner without changing other board state or balan
   t.after(() => store.setState(store.getInitialState()));
   const farm = { kind: 'spawner', type: 'farm', level: 1, charges: 0, nextRechargeAt: 5000 };
   const plantation = { kind: 'spawner', type: 'plantation', level: 1, charges: 2, nextRechargeAt: 6000 };
-  const board = [farm, { kind: 'item', type: 'grain', level: 1 }, plantation];
+  const board = [farm, { kind: 'item', type: 'grain', level: 1, sizeLevel: 1 }, plantation];
   store.setState({ board, balance: 42 });
   store.getState().resetAllCharges();
   assert.deepEqual(store.getState().board, [
@@ -121,21 +121,24 @@ test('drag hit testing excludes the outer edges even when the sprite overlaps th
   assert.equal(dragPoint({ ...rect, width: 0 }, 15, 120).target, null);
 });
 
-const grain = { kind: 'item', type: 'grain', level: 1 };
-const flour = { kind: 'item', type: 'flour', level: 2 };
-const bread = { kind: 'item', type: 'bread', level: 3 };
+const grain = { kind: 'item', type: 'grain', level: 1, sizeLevel: 1 };
+const flour = { kind: 'item', type: 'flour', level: 2, sizeLevel: 1 };
+const bread = { kind: 'item', type: 'bread', level: 3, sizeLevel: 1 };
 const farm = { kind: 'spawner', type: 'farm', level: 1, charges: 8, nextRechargeAt: null };
 
-test('level 1 plantation is defined to spawn level 1 sugarcane without merge progression', () => {
+test('level 1 plantation spawns level 1 sugarcane with shared size valuation', () => {
   assert.deepEqual(SPAWNER_DEFINITIONS.plantation, { level: 1, maxCharges: 5, rechargeIntervalMs: 60000, spawns: [{ item: 'sugarcane', weight: 1 }] });
-  assert.deepEqual(ITEM_DEFINITIONS.sugarcane, { level: 1, value: 2 });
+  assert.equal(ITEM_DEFINITIONS.sugarcane.level, 1);
+  assert.equal(ITEM_DEFINITIONS.sugarcane.baseValue, 1);
 });
 
-test('level 1 mine is defined to spawn level 1 iron or coal', () => {
-  assert.deepEqual(SPAWNER_DEFINITIONS.mine, { level: 1, maxCharges: 3, rechargeIntervalMs: 120000, spawns: [{ item: 'iron', weight: 50 }, { item: 'coal', weight: 49 }, { item: 'diamond', weight: 1 }] });
-  assert.deepEqual(ITEM_DEFINITIONS.iron, { level: 1, value: 3 });
-  assert.deepEqual(ITEM_DEFINITIONS.coal, { level: 1, value: 3 });
-  assert.deepEqual(ITEM_DEFINITIONS.diamond, { level: 3, value: 8 });
+test('level 1 mine spawns iron ore, coal, or bundleable diamond', () => {
+  assert.deepEqual(SPAWNER_DEFINITIONS.mine, { level: 1, maxCharges: 3, rechargeIntervalMs: 120000, spawns: [{ item: 'ironOre', weight: 50 }, { item: 'coal', weight: 49 }, { item: 'diamond', weight: 1 }] });
+  assert.equal(ITEM_DEFINITIONS.ironOre.level, 1);
+  assert.equal(ITEM_DEFINITIONS.coal.level, 1);
+  assert.equal(ITEM_DEFINITIONS.diamond.baseValue, 8);
+  assert.deepEqual(ITEM_DEFINITIONS.diamond.names, ['Diamond', 'Diamond Pair', 'Diamond Cluster', 'Diamond Crate', 'Diamond Chest', 'Diamond Vault']);
+  assert.equal(getItemValue({ type: 'diamond', sizeLevel: 6 }), 4224);
 });
 
 test('mine spawning selects weighted outcomes and a random empty cell', () => {
@@ -144,8 +147,8 @@ test('mine spawning selects weighted outcomes and a random empty cell', () => {
   const ironSpawn = spawnFromSpawner(board, 0, (() => { const rolls = [0.99, 0.499]; return () => rolls.shift(); })(), 1000);
     const coalSpawn = spawnFromSpawner(board, 0, (() => { const rolls = [0, 0.5]; return () => rolls.shift(); })(), 1000);
     const depletedMine = { ...mine, charges: 2, nextRechargeAt: 121000 };
-    assert.deepEqual(ironSpawn, [depletedMine, null, bread, { kind: 'item', type: 'iron', level: 1 }]);
-    assert.deepEqual(coalSpawn, [depletedMine, { kind: 'item', type: 'coal', level: 1 }, bread, null]);
+    assert.deepEqual(ironSpawn, [depletedMine, null, bread, { kind: 'item', type: 'ironOre', level: 1, sizeLevel: 1 }]);
+    assert.deepEqual(coalSpawn, [depletedMine, { kind: 'item', type: 'coal', level: 1, sizeLevel: 1 }, bread, null]);
   assert.deepEqual(board, [mine, null, bread, null]);
 });
 
@@ -198,7 +201,7 @@ test('moving to an empty cell preserves the input and returns the moved item', (
 test('identical grain and flour merge into the next tier at the destination', () => {
   for (const [source, merged] of [[grain, flour], [flour, bread]]) {
     const board = [{ ...source }, { ...source }];
-    assert.deepEqual(performMove(board, 0, 1, () => 0.9), { board: [null, merged], outcome: 'merge', item: merged });
+    assert.deepEqual(performMove(board, 0, 1, () => 0.9), { board: [null, merged], outcome: 'merge', item: merged, participants: [0, 1] });
     assert.deepEqual(board, [{ ...source }, { ...source }]);
   }
 });
@@ -224,62 +227,61 @@ test('board sounds follow committed actions including repeated invalid moves and
   }
 });
 
-test('merge feedback preserves the original ingredients and excludes unused matches', () => {
+test('merge feedback preserves only the participants used by a three-way recipe', t => {
   const previous = useBoardStore.getState();
-  const cane = { kind: 'item', type: 'sugarcane', level: 1 };
+  t.mock.method(Math, 'random', () => 0.9);
+  const syrup = { kind: 'item', type: 'syrup', level: 3, sizeLevel: 1 };
+  const sugar = { kind: 'item', type: 'sugar', level: 2, sizeLevel: 1 };
   try {
-    useBoardStore.setState({ board: [grain, grain, grain], pending: null });
-    previous.move(2, 0);
-    assert.deepEqual(useBoardStore.getState().feedback.inputs, [
-      { index: 2, entity: grain }, { index: 0, entity: grain },
-    ]);
-    useBoardStore.setState({ board: [flour, flour, flour, cane] });
-    previous.move(3, 1, { x: 2, y: -10 });
+    useBoardStore.setState({ board: [null, flour, null, null, syrup, sugar, syrup], pending: null });
+    previous.move(1, 5, { x: 2, y: -10 });
     assert.deepEqual(useBoardStore.getState().sounds, ['multi-merge']);
     assert.deepEqual(useBoardStore.getState().feedback.inputs, [
-      { index: 3, entity: cane }, { index: 1, entity: flour }, { index: 0, entity: flour },
+      { index: 1, entity: flour }, { index: 5, entity: sugar }, { index: 4, entity: syrup },
     ]);
   } finally {
     useBoardStore.setState(previous);
   }
 });
 
-test('sugarcane completes a cake recipe with two adjacent flours and reports participants', () => {
-  const sugarcane = { kind: 'item', type: 'sugarcane', level: 1 };
-  const board = [flour, flour, sugarcane, null];
-  const result = performMove(board, 2, 1);
+test('flour, sugar, and syrup craft cake as a three-way recipe', () => {
+  const sugar = { kind: 'item', type: 'sugar', level: 2, sizeLevel: 1 };
+  const syrup = { kind: 'item', type: 'syrup', level: 3, sizeLevel: 1 };
+  const board = [null, flour, null, null, syrup, sugar, null];
+  const result = performMove(board, 1, 5, () => 0.9);
   assert.equal(result.outcome, 'multi-merge');
-  assert.deepEqual(result.participants, [2, 1, 0]);
-  assert.deepEqual(result.board, [null, { kind: 'item', type: 'cake', level: 4 }, null, null]);
-  assert.deepEqual(board, [flour, flour, sugarcane, null]);
-  assert.equal(performMove([flour, null, sugarcane, flour], 2, 3).outcome, 'invalid');
+  assert.deepEqual(result.participants, [1, 5, 4]);
+  assert.deepEqual(result.board, [null, null, null, null, null, { kind: 'item', type: 'cake', level: 4, sizeLevel: 1 }, null]);
+  assert.deepEqual(board[1], flour);
+  assert.equal(performMove([null, flour, null, null, null, sugar, null], 1, 5).outcome, 'invalid');
 });
 
-test('merge hints include only currently valid pair and three-way participants', () => {
-  const board = [flour, flour, { kind: 'item', type: 'sugarcane', level: 1 }, null];
-  const hints = findMergeHints(board);
-  assert.ok(hints.some(hint => hint.outcome === 'merge' && hint.item.type === 'bread' && hint.participants.includes(0) && hint.participants.includes(1)));
+test('recipe hints include standard pairs and valid cross-line three-way recipes only', () => {
+  const sugar = { kind: 'item', type: 'sugar', level: 2, sizeLevel: 1 };
+  const syrup = { kind: 'item', type: 'syrup', level: 3, sizeLevel: 1 };
+  const hints = findMergeHints([null, flour, flour, flour, syrup, sugar, null]);
+  assert.ok(hints.some(hint => hint.outcome === 'merge' && hint.item.type === 'bread'));
   assert.ok(hints.some(hint => hint.outcome === 'multi-merge' && hint.item.type === 'cake' && hint.participants.length === 3));
-  assert.equal(findMergeHints([flour, null, { kind: 'item', type: 'sugarcane', level: 1 }, flour]).some(hint => hint.outcome === 'multi-merge'), false);
+  assert.equal(findMergeHints([null, flour, null, null, null, sugar, null]).some(hint => hint.outcome === 'multi-merge'), false);
 });
 
 test('successful merges use base and merged-item bonus chance modifiers', () => {
   const board = [grain, grain];
   const bonusBoard = [grain, grain, null, null];
-  const flourBonus = performMove(bonusBoard, 0, 1, (() => { const rolls = [0.019, 0, 0.99]; return () => rolls.shift(); })());
+  const flourBonus = performMove(bonusBoard, 0, 1, (() => { const rolls = [0.009, 0, 0.99]; return () => rolls.shift(); })());
   assert.equal(flourBonus.bonusIndex, 3);
   assert.equal(performMove(bonusBoard, 0, 1, () => 0).bonusIndex, 0);
   assert.equal(performMove(bonusBoard, 0, 1, () => 0.9).bonusIndex, undefined);
   assert.deepEqual(flourBonus.board, [
-    null, flour, null, { kind: 'item', type: 'coin', level: 1 },
+    null, flour, null, { kind: 'item', type: 'coin', level: 1, sizeLevel: 1 },
   ]);
   const flourMiss = performMove(board, 0, 1, () => 0.02);
   assert.deepEqual(flourMiss.board, [null, flour]);
 
   const breadBoard = [flour, flour];
-  const breadBonus = performMove(breadBoard, 0, 1, (() => { const rolls = [0.024, 0.8, 0]; return () => rolls.shift(); })());
+  const breadBonus = performMove(breadBoard, 0, 1, (() => { const rolls = [0.014, 0.8, 0]; return () => rolls.shift(); })());
   assert.deepEqual(breadBonus.board, [
-    { kind: 'item', type: 'purseOfCoins', level: 1 }, bread,
+    { kind: 'item', type: 'coin', level: 1, sizeLevel: 2 }, bread,
   ]);
 });
 
@@ -292,22 +294,117 @@ test('invalid moves leave the board unchanged and report no item', () => {
   }
 });
 
-test('selling an item removes it and returns its configured value without mutating the board', () => {
+test('selling an item removes it and returns its configured value for its exact size', () => {
   const board = createInitialBoard();
-  board[1] = { kind: 'item', type: 'grain', level: 1 };
-  board[2] = { kind: 'item', type: 'flour', level: 2 };
-  const sale = sellItem(board, 1);
-  assert.equal(sale.value, 1);
-  assert.deepEqual(sale.item, board[1]);
-  assert.equal(sale.board[1], null);
-  assert.deepEqual(board[1], { kind: 'item', type: 'grain', level: 1 });
+  board[1] = grain;
+  board[2] = flour;
+  board[3] = { kind: 'item', type: 'grain', level: 1, sizeLevel: 2 };
+  assert.equal(sellItem(board, 1).value, 1);
   assert.equal(sellItem(board, 2).value, 3);
+  assert.equal(sellItem(board, 3).value, 3);
   assert.equal(sellItem(board, 0), null);
-  assert.equal(sellItem(board, 3), null);
+  assert.equal(sellItem(board, 4), null);
 });
 
-test('all configured items have the requested sale value', () => {
-  assert.deepEqual(Object.fromEntries(Object.entries(ITEM_DEFINITIONS).map(([item, definition]) => [item, definition.value])), {
-    grain: 1, flour: 3, bread: 8, cake: 15, sugarcane: 2, iron: 3, coal: 3, coin: 1, purseOfCoins: 3, diamond: 8,
-  });
+test('all recipes have positive calculated profit that grows with item size', () => {
+  assert.equal(CRAFT_RECIPES.length, 17);
+  for (const recipe of CRAFT_RECIPES) {
+    const profits = [1, 2, 3, 4, 5, 6].map(sizeLevel => getRecipeProfit(recipe, sizeLevel));
+    const expectedProfits = [1, 2, 3, 4, 5, 6].map(sizeLevel =>
+      getItemValue({ type: recipe.result, sizeLevel })
+      - recipe.ingredients.reduce((sum, type) => sum + getItemValue({ type, sizeLevel }), 0));
+    assert.deepEqual(profits, expectedProfits, `${recipe.result} profit must equal output value minus all inputs`);
+    assert.ok(profits.every(profit => profit > 0), `${recipe.result} must be worth more than its ingredients at every size`);
+    assert.ok(profits.every((profit, index) => index === 0 || profit > profits[index - 1]), `${recipe.result} profit should grow with size`);
+  }
+  const profitFor = result => CRAFT_RECIPES.find(recipe => recipe.result === result);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(size => getRecipeProfit(profitFor('flour'), size)), [1, 3, 10, 36, 136, 528]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(size => getRecipeProfit(profitFor('bread'), size)), [2, 6, 20, 72, 272, 1056]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(size => getRecipeProfit(profitFor('cake'), size)), [4, 12, 40, 144, 544, 2112]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(size => getRecipeProfit(profitFor('pastry'), size)), [5, 15, 50, 180, 680, 2640]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(size => getRecipeProfit(profitFor('steel'), size)), [3, 9, 30, 108, 408, 1584]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(size => getRecipeProfit(profitFor('sweetbread'), size)), [4, 12, 40, 144, 544, 2112]);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map(size => getRecipeProfit(profitFor('battery'), size)), [4, 12, 40, 144, 544, 2112]);
+});
+
+test('recipe hints switch between craft-first and explicit bundle modes', () => {
+  const craftHints = findMergeHints([grain, grain]);
+  const bundleHints = findMergeHints([grain, grain], 'bundle');
+  assert.equal(craftHints.length, 1);
+  assert.equal(craftHints[0].item.type, 'flour');
+  assert.equal(bundleHints.length, 1);
+  assert.equal(bundleHints[0].item.type, 'grain');
+  assert.equal(bundleHints[0].item.sizeLevel, 2);
+});
+
+test('all lines use the shared six-size value multipliers', () => {
+  assert.deepEqual(SIZE_UNIT_COUNTS, [1, 2, 4, 8, 16, 32]);
+  assert.deepEqual(SIZE_VALUE_MULTIPLIERS, [1, 3, 10, 36, 136, 528]);
+  for (const [type, definition] of Object.entries(ITEM_DEFINITIONS)) {
+    assert.equal(definition.names.length, 6, `${type} must define every size label`);
+    assert.deepEqual(
+      [1, 2, 3, 4, 5, 6].map(sizeLevel => getItemValue({ type, sizeLevel })),
+      SIZE_VALUE_MULTIPLIERS.map(multiplier => definition.baseValue * multiplier),
+    );
+  }
+  assert.equal('purseOfCoins' in ITEM_DEFINITIONS, false);
+});
+
+test('every configured recipe is craftable at small and max bundle sizes', () => {
+  for (const recipe of CRAFT_RECIPES) {
+    for (const sizeLevel of [1, 6]) {
+      const board = Array(BOARD_COLUMNS * BOARD_ROWS).fill(null);
+      const from = 5;
+      const to = 6;
+      const adjacent = [2, 10, 7];
+      const ingredient = type => ({ kind: 'item', type, level: ITEM_DEFINITIONS[type].level, sizeLevel });
+      board[from] = ingredient(recipe.ingredients[0]);
+      board[to] = ingredient(recipe.ingredients[1]);
+      recipe.ingredients.slice(2).forEach((type, index) => { board[adjacent[index]] = ingredient(type); });
+
+      const result = performMove(board, from, to, () => 0.9);
+      assert.equal(result.item?.type, recipe.result, `${recipe.result} should resolve at size ${sizeLevel}`);
+      assert.equal(result.item?.sizeLevel, sizeLevel);
+      assert.equal(result.outcome, recipe.ingredients.length > 2 ? 'multi-merge' : 'merge');
+    }
+  }
+});
+
+test('bundle merge profit grows with craft tier and size level', () => {
+  for (const [type, definition] of Object.entries(ITEM_DEFINITIONS)) {
+    const profits = SIZE_VALUE_MULTIPLIERS.slice(1).map((multiplier, index) =>
+      definition.baseValue * (multiplier - 2 * SIZE_VALUE_MULTIPLIERS[index]));
+    assert.ok(profits.every(profit => profit > 0), `${type} bundling must be profitable at every size`);
+    assert.ok(profits.every((profit, index) => index === 0 || profit > profits[index - 1]), `${type} bundle profit should grow with size`);
+  }
+  const mergeProfits = (type, sizeLevel) => {
+    const definition = ITEM_DEFINITIONS[type];
+    return definition.baseValue * (SIZE_VALUE_MULTIPLIERS[sizeLevel] - 2 * SIZE_VALUE_MULTIPLIERS[sizeLevel - 1]);
+  };
+  assert.deepEqual([1, 2, 3, 4, 5].map(size => mergeProfits('grain', size)), [1, 4, 16, 64, 256]);
+  assert.deepEqual([1, 2, 3, 4, 5].map(size => mergeProfits('flour', size)), [3, 12, 48, 192, 768]);
+  assert.deepEqual([1, 2, 3, 4, 5].map(size => mergeProfits('bread', size)), [8, 32, 128, 512, 2048]);
+});
+
+test('explicit bundle mode compresses same-tier items and default mode crafts first', () => {
+  const bundled = performMove([grain, grain], 0, 1, () => 0.9, 'bundle');
+  assert.deepEqual(bundled.board, [null, { kind: 'item', type: 'grain', level: 1, sizeLevel: 2 }]);
+  assert.equal(getItemValue(bundled.item), 3);
+
+  const crafted = performMove([grain, grain], 0, 1, () => 0.9);
+  assert.deepEqual(crafted.board, [null, flour]);
+  assert.equal(performMove([
+    { kind: 'item', type: 'grain', level: 1, sizeLevel: 6 },
+    { kind: 'item', type: 'grain', level: 1, sizeLevel: 6 },
+  ], 0, 1, () => 0.9, 'bundle').outcome, 'invalid');
+});
+
+test('bonus chance increases by line, craft tier, and size', () => {
+  assert.equal(getBonusSpawnChance({ type: 'grain', sizeLevel: 1 }), 0.005);
+  assert.equal(getBonusSpawnChance({ type: 'caramel', sizeLevel: 1 }), 0.0275);
+  assert.equal(getBonusSpawnChance({ type: 'ironOre', sizeLevel: 1 }), 0.015);
+  assert.equal(getBonusSpawnChance({ type: 'steel', sizeLevel: 1 }), 0.025);
+  assert.equal(getBonusSpawnChance({ type: 'coin', sizeLevel: 1 }), 0.02);
+  assert.equal(getBonusSpawnChance({ type: 'coin', sizeLevel: 2 }), 0.025);
+  assert.equal(getBonusSpawnChance({ type: 'diamond', sizeLevel: 6 }), 0.05);
 });

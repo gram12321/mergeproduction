@@ -10,7 +10,8 @@ This glossary records agreed terms only; it does not decide mechanics. [design.m
 | Item | The object held by a tile. | Item identity, properties, and catalogue. |
 | Identical items | Items that qualify together for a merge. | The identity/equality rule. |
 | Merge | Two or more identical items can become an item of a higher tier. | Input gesture, group/adjacency rule, consumption, result location, and feedback. |
-| Tier | A relative level in item progression; a merge produces a higher-tier item. | Names, catalogue, and progression rules. |
+| Craft tier | An item's place in its transformation/progression line; craft recipes create a result at a higher tier. | The catalogue and recipe tree are owned by [design.md](design.md). |
+| Size level | How much of the same item is bundled into one board item; the current model uses levels representing 1, 2, 4, 8, 16, and 32 base units. | Product-specific item names and values are owned by [design.md](design.md). |
 | Mobile-first | Mobile use is the design priority. | Target platform, packaging, orientation, and layout behavior. |
 | Inspiration screenshot | A user-provided colorful, dense square-tile board image used for inspiration only. | Final art direction and any rights to reuse its art. |
 

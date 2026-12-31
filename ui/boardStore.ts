@@ -4,7 +4,7 @@ import type { LocalSave } from '../game/persistence/localSave.ts';
 function saveLocalState(save: LocalSave) {
   return import('../game/persistence/localSave.ts').then(module => module.saveLocalState(save));
 }
-import { createInitialBoard, performMove, purchaseSpawner, sellItem, spawnFromSpawner, SPAWNER_DEFINITIONS, type Board, type SpawnerKind } from '../game/core/index.ts';
+import { createInitialBoard, getItemName, getItemValue, performMove, purchaseSpawner, sellItem, spawnFromSpawner, SPAWNER_DEFINITIONS, type Board, type MergeMode, type SpawnerKind } from '../game/core/index.ts';
 
 type DropOffset = { x: number; y: number };
 type Feedback = {
@@ -30,6 +30,8 @@ type BoardState = {
   message: string;
   notice: number;
   feedback: Feedback | null;
+  mergeMode: MergeMode;
+  setMergeMode: (mode: MergeMode) => void;
   select: (index: number) => void;
   move: (from: number, to: number, offset?: DropOffset) => void;
   activateSpawner: (index: number) => void;
@@ -65,6 +67,16 @@ export const useBoardStore = create<BoardState>((set, get) => ({
   message: 'Move items to merge them, or double-tap the farm to produce grain.',
   notice: 0,
   feedback: null,
+  mergeMode: 'craft',
+  setMergeMode: (mode) => {
+    const nextMode = get().mergeMode === mode ? 'craft' : mode;
+    const selected = get().selected;
+    const entity = selected === null ? null : get().board[selected];
+    if (entity?.kind !== 'item') return;
+    set({ mergeMode: nextMode, message: nextMode === 'bundle'
+      ? `Bundle mode: choose another ${getItemName(entity)}.`
+      : 'Craft mode: matching ingredients make their recipe result.' });
+  },
   select: (index) => {
     const { board, selected, notice, pending } = get();
     if (pending) return;
@@ -72,29 +84,32 @@ export const useBoardStore = create<BoardState>((set, get) => ({
       if (board[index] === null) {
         set({ message: 'Choose an item first, or double-tap the farm to produce grain.', notice: notice + 1 });
       } else {
-        set({ selected: index, feedback: null, message: `${board[index]?.type} selected. Choose a destination.`, notice: notice + 1 });
+        set({ selected: index, feedback: null, mergeMode: 'craft', message: `${board[index]?.kind === 'item' ? getItemName(board[index]) : board[index]?.type} selected. Choose a destination.`, notice: notice + 1 });
       }
     } else if (selected === index) {
-      set({ selected: null, message: 'Selection cleared.', notice: notice + 1 });
+      set({ selected: null, mergeMode: 'craft', message: 'Selection cleared.', notice: notice + 1 });
     } else {
       get().move(selected, index);
     }
   },
   move: (from, to, offset) => {
-    const { board, notice, pending } = get();
+    const { board, notice, pending, mergeMode } = get();
     if (pending) return;
-    const result = performMove(board, from, to);
+    const result = performMove(board, from, to, Math.random, mergeMode);
     const message = result.outcome === 'multi-merge'
-      ? `Three-way merge! Made ${result.item?.type}.`
+      ? `Three-way craft! Made ${result.item ? getItemName(result.item) : 'item'}.`
       : result.outcome === 'merge'
-      ? `Merged! Made ${result.item}.`
-      : result.outcome === 'move'
-        ? `Moved ${result.item?.type ?? 'item'}.`
-        : 'That move is not available. Try an empty space or a matching item.';
+        ? mergeMode === 'bundle'
+          ? `Bundled into ${result.item ? getItemName(result.item) : 'item'} (worth ${result.item ? getItemValue(result.item) : 0} coins).`
+          : `Crafted ${result.item ? getItemName(result.item) : 'item'}.`
+        : result.outcome === 'move'
+          ? `Moved ${result.item ? getItemName(result.item) : 'item'}.`
+          : 'That action is not available. Try a matching recipe or bundle.';
     const inputs = result.outcome === 'merge' || result.outcome === 'multi-merge'
       ? (result.participants ?? [from, to]).map(index => ({ index, entity: board[index]! }))
       : undefined;
-    set({ board: result.board, selected: null, message, notice: notice + 1,
+    set({ board: result.board, selected: null, mergeMode: 'craft',
+      message, notice: notice + 1,
       sounds: result.bonusIndex === undefined ? [result.outcome] : [result.outcome, 'bonus-spawn'],
       feedback: result.outcome === 'invalid' ? null : { from, to, outcome: result.outcome, offset, inputs } });
     if (result.outcome !== 'invalid') void saveLocalState({ board: result.board, balance: get().balance }).catch(() => set({ persistenceError: 'Could not save your game locally.' }));
@@ -106,7 +121,7 @@ export const useBoardStore = create<BoardState>((set, get) => ({
         const added = next.find((entity, slot) => entity !== board[slot] && slot !== index);
         const spawner = next[index];
         const message = added
-          ? `Produced ${added.type}. ${spawner?.kind === 'spawner' ? `${spawner.charges} charges remaining.` : ''}`
+          ? `Produced ${added.kind === 'item' ? getItemName(added) : added.type}. ${spawner?.kind === 'spawner' ? `${spawner.charges} charges remaining.` : ''}`
           : spawner?.kind === 'spawner' && spawner.charges === 0
             ? 'This spawner is recharging. Wait for a charge to return.'
             : 'The counter is full. Merge items to make room.';
@@ -118,7 +133,7 @@ export const useBoardStore = create<BoardState>((set, get) => ({
     if (selected === null) return;
     const sale = sellItem(board, selected);
     if (!sale) return;
-    set({ board: sale.board, balance: balance + sale.value, selected: null, feedback: null, message: `Sold ${sale.item.type} for ${sale.value} coins.`, notice: notice + 1 });
+    set({ board: sale.board, balance: balance + sale.value, selected: null, feedback: null, message: `Sold ${getItemName(sale.item)} for ${sale.value} coins.`, notice: notice + 1 });
     void saveLocalState({ board: sale.board, balance: balance + sale.value }).catch(() => set({ persistenceError: 'Could not save your game locally.' }));
   },
   resetAllCharges: () => {

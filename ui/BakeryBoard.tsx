@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Image, Platform, Pressable, ScrollView, St
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
-import { BOARD_COLUMNS, ITEM_DEFINITIONS, SPAWNER_DEFINITIONS, findMergeHints, performMove, rechargeSpawner, type BoardEntity } from '../game/core';
+import { BOARD_COLUMNS, CRAFT_RECIPES, ITEM_DEFINITIONS, MAX_SIZE_LEVEL, SIZE_UNIT_COUNTS, SPAWNER_DEFINITIONS, findMergeHints, getBonusSpawnChance, getItemName, getItemValue, getRecipeProfit, performMove, rechargeSpawner, type BoardEntity, type ItemKind, type SizeLevel, type SpawnerKind } from '../game/core';
 import { SpawnerPicker } from './SpawnerPicker';
 import { PurchaseFireworks } from './PurchaseFireworks';
 import { ItemArt } from './ItemArt';
@@ -13,7 +13,12 @@ import { useBoardSounds } from './useBoardSounds';
 import { getSpawnerShade } from './spawnerShade';
 
 type Drag = { item: BoardEntity; target: number | null; source: number };
-const names: Record<BoardEntity['type'], string> = { grain: 'Grain', flour: 'Flour', bread: 'Bread', cake: 'Cake', farm: 'Farm', plantation: 'Plantation', sugarcane: 'Sugarcane', mine: 'Mine', iron: 'Iron', coal: 'Coal', coin: 'Coin', purseOfCoins: 'Purse of coins', diamond: 'Diamond' };
+const spawnerNames: Record<SpawnerKind, string> = { farm: 'Farm', plantation: 'Plantation', mine: 'Mine' };
+const itemName = (type: ItemKind, sizeLevel: SizeLevel = 1) => getItemName({ type, sizeLevel });
+const typeName = (type: ItemKind | SpawnerKind) => type in ITEM_DEFINITIONS
+  ? itemName(type as ItemKind)
+  : spawnerNames[type as SpawnerKind];
+const entityName = (entity: BoardEntity) => entity.kind === 'item' ? getItemName(entity) : spawnerNames[entity.type];
 
 function SpawnerShade({ progress, size, empty }: { progress: number; size: number; empty: boolean }) {
   const segments = 48;
@@ -51,7 +56,7 @@ function DropOutline({ outcome, reduced, showMark = true }: { outcome: 'move' | 
 
 export function BakeryBoard() {
   useBoardSounds();
-  const { board, balance, selected, message, notice, feedback, select, activateSpawner, sellSelected, pending, buy, finishPurchase } = useBoardStore();
+  const { board, balance, selected, mergeMode, setMergeMode, message, notice, feedback, select, activateSpawner, sellSelected, pending, buy, finishPurchase } = useBoardStore();
   const [shopOpen, setShopOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(true);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -108,26 +113,21 @@ export function BakeryBoard() {
   const cellSize = width / BOARD_COLUMNS;
   const full = board.every((item) => item !== null);
   const selectedEntity = selected === null ? null : board[selected];
-  const selectedName = selectedEntity ? names[selectedEntity.type] : 'Nothing selected';
+  const selectedName = selectedEntity ? entityName(selectedEntity) : 'Nothing selected';
   const selectedClass = selectedEntity?.kind === 'spawner' ? 'Spawner' : selectedEntity ? 'Merge item' : 'Select an item on the board';
-  const selectedMergeTarget = selectedEntity?.kind === 'item' ? ITEM_DEFINITIONS[selectedEntity.type].mergesInto : undefined;
   const selectedSpawner = selectedEntity?.kind === 'spawner' ? rechargeSpawner(selectedEntity, clockNow) : null;
   const rechargeSeconds = selectedSpawner?.nextRechargeAt === null || selectedSpawner?.nextRechargeAt === undefined
     ? 0
     : Math.max(0, Math.ceil((selectedSpawner.nextRechargeAt - clockNow) / 1000));
   const selectedUse = selectedEntity?.kind === 'spawner'
-    ? `${selectedSpawner?.charges === 0 ? 'Empty' : 'Charges'}: ${selectedSpawner?.charges ?? 0}/${SPAWNER_DEFINITIONS[selectedEntity.type].maxCharges}.${rechargeSeconds ? ` Next charge in ${rechargeSeconds}s.` : ''} Double-tap to produce ${SPAWNER_DEFINITIONS[selectedEntity.type].spawns.map(({ item }) => names[item]).join(' or ')}.`
-    : selectedEntity
-        ? selectedMergeTarget ? `Merge with another ${selectedName} to make ${names[selectedMergeTarget]}.` : selectedEntity.type === 'sugarcane' ? 'Drag sugarcane onto either flour when two flour are adjacent to make cake.' : 'No merge upgrade is defined for this item yet.'
+    ? `${selectedSpawner?.charges === 0 ? 'Empty' : 'Charges'}: ${selectedSpawner?.charges ?? 0}/${SPAWNER_DEFINITIONS[selectedEntity.type].maxCharges}.${rechargeSeconds ? ` Next charge in ${rechargeSeconds}s.` : ''} Double-tap to produce ${SPAWNER_DEFINITIONS[selectedEntity.type].spawns.map(({ item }) => itemName(item)).join(' or ')}.`
+    : selectedEntity?.kind === 'item'
+      ? `Craft tier ${selectedEntity.level}, size ${selectedEntity.sizeLevel} (${SIZE_UNIT_COUNTS[selectedEntity.sizeLevel - 1]} units). Sale value: ${getItemValue(selectedEntity)} coins. Bonus item chance: ${(getBonusSpawnChance(selectedEntity) * 100).toFixed(2)}%.${mergeMode === 'bundle' ? ` Bundle mode: choose another ${selectedName}.` : ' Use a matching recipe, or choose bundle mode to compress two identical items.'}`
       : 'Tap an occupied space to see its class and use.';
-    const readyMerges = useMemo(() => findMergeHints(board), [board]);
-    const readyParticipants = new Set(readyMerges.flatMap(hint => hint.participants));
-    const selectedRecipes = selectedEntity?.kind !== 'item' ? [] : [
-      ...(selectedMergeTarget ? [{ ingredients: [selectedEntity.type, selectedEntity.type] as const, result: selectedMergeTarget }] : []),
-      ...(['flour', 'sugarcane'].includes(selectedEntity.type)
-        ? [{ ingredients: ['flour', 'flour', 'sugarcane'] as const, result: 'cake' as const }]
-        : []),
-    ];
+  const readyMerges = useMemo(() => findMergeHints(board, mergeMode), [board, mergeMode]);
+  const readyParticipants = new Set(readyMerges.flatMap(hint => hint.participants));
+  const selectedItem = selectedEntity?.kind === 'item' ? selectedEntity : null;
+  const selectedRecipes = selectedItem ? CRAFT_RECIPES.filter(recipe => recipe.ingredients.includes(selectedItem.type)) : [];
   const lastTap = useRef<{ index: number; time: number } | null>(null);
   const moveX = feedback?.offset?.x ?? (feedback ? ((feedback.from % BOARD_COLUMNS) - (feedback.to % BOARD_COLUMNS)) * cellSize : 0);
   const moveY = feedback?.offset?.y ?? (feedback ? (Math.floor(feedback.from / BOARD_COLUMNS) - Math.floor(feedback.to / BOARD_COLUMNS)) * cellSize : 0);
@@ -182,7 +182,7 @@ export function BakeryBoard() {
               const spawner = item?.kind === 'spawner' ? { ...getSpawnerShade(item, clockNow), type: item.type } : null;
               const dark = (Math.floor(index / BOARD_COLUMNS) + index % BOARD_COLUMNS) % 2 === 1;
               const preview = drag?.target !== null && drag?.target !== undefined && drag.source !== drag.target
-                ? performMove(board, drag.source, drag.target) : null;
+                ? performMove(board, drag.source, drag.target, Math.random, mergeMode) : null;
               const outcome = drag?.target === index ? preview?.outcome : null;
               const participant = preview?.outcome === 'multi-merge' && preview.participants?.includes(index);
               const readyParticipant = !drag && readyParticipants.has(index);
@@ -230,7 +230,7 @@ export function BakeryBoard() {
                 }}
                 onResponderTerminationRequest={() => false}
                 onResponderTerminate={cancel}>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Row ${Math.floor(index / BOARD_COLUMNS) + 1}, column ${index % BOARD_COLUMNS + 1}, ${item ? `${names[item.type]} level ${item.level}` : 'empty'}`} accessibilityState={{ selected: isSelected }} accessibilityHint={isSelected ? 'Tap to clear selection.' : 'Tap to select or place an item.'}
+                <Pressable accessibilityRole="button" accessibilityLabel={`Row ${Math.floor(index / BOARD_COLUMNS) + 1}, column ${index % BOARD_COLUMNS + 1}, ${item ? `${entityName(item)}, craft tier ${item.level}${item.kind === 'item' ? `, size ${item.sizeLevel}` : ''}` : 'empty'}`} accessibilityState={{ selected: isSelected }} accessibilityHint={isSelected ? 'Tap to clear selection.' : 'Tap to select or place an item.'}
                   onPress={({ nativeEvent }) => {
                     // Pointer releases on occupied tiles are already handled by the responder.
                     if (item && Platform.OS === 'web' && 'detail' in nativeEvent && nativeEvent.detail) return;
@@ -287,29 +287,36 @@ export function BakeryBoard() {
               </Animated.View>
             )}
           </View>
-          {pending && <PurchaseFireworks label={`${names[pending.type]} purchased!`} onComplete={finishPurchase} />}
+          {pending && <PurchaseFireworks label={`${spawnerNames[pending.type]} purchased!`} onComplete={finishPurchase} />}
           </View>
           <View accessibilityLiveRegion="polite" style={styles.itemInfo}>
             <View style={styles.itemInfoHeading}>
-              <Text style={styles.itemInfoName}>{selectedName}{selectedEntity ? ` (Lv. ${selectedEntity.level})` : ''}</Text>
+              <Text style={styles.itemInfoName}>{selectedName}{selectedEntity ? ` (Tier ${selectedEntity.level}${selectedEntity.kind === 'item' ? `, Size ${selectedEntity.sizeLevel}` : ''})` : ''}</Text>
               <Text style={styles.itemInfoClass}>{selectedClass}</Text>
             </View>
             <Text style={styles.itemInfoUse}>{selectedUse}</Text>
-            {selectedRecipes.map((recipe, recipeIndex) => (
+            {selectedEntity?.kind === 'item' && selectedEntity.sizeLevel < MAX_SIZE_LEVEL && (
+              <Pressable accessibilityRole="button" accessibilityLabel={mergeMode === 'bundle' ? 'Cancel bundle mode' : `Bundle ${selectedName} with another matching item`}
+                accessibilityState={{ selected: mergeMode === 'bundle' }} onPress={() => setMergeMode(mergeMode === 'bundle' ? 'craft' : 'bundle')}
+                style={({ pressed }) => [styles.bundleButton, mergeMode === 'bundle' && styles.bundleSelected, pressed && styles.pressed]}>
+                <Text style={styles.bundleText}>{mergeMode === 'bundle' ? 'Cancel bundle mode' : 'Bundle instead'}</Text>
+              </Pressable>
+            )}
+            {selectedItem && selectedRecipes.map((recipe, recipeIndex) => (
               <View key={`recipe-${recipeIndex}`} accessible accessibilityRole="text"
-                accessibilityLabel={`Recipe: ${recipe.ingredients.map(type => names[type]).join(' and ')} makes ${names[recipe.result]}`} style={styles.recipeRow}>
+                  accessibilityLabel={`Recipe: ${recipe.ingredients.map(type => itemName(type, selectedItem.sizeLevel)).join(' and ')} makes ${itemName(recipe.result, selectedItem.sizeLevel)} for ${getRecipeProfit(recipe, selectedItem.sizeLevel)} coins profit`} style={styles.recipeRow}>
                 {recipe.ingredients.map((type, index) => {
-                  const ingredient = { kind: 'item' as const, type, level: ITEM_DEFINITIONS[type].level };
+                    const ingredient = { kind: 'item' as const, type, level: ITEM_DEFINITIONS[type].level, sizeLevel: selectedItem.sizeLevel };
                   return <View key={`${type}-${index}`} style={styles.recipeIcon}><ItemArt entity={ingredient} /></View>;
                 })}
                 <Text accessible={false} style={styles.recipeArrow}>→</Text>
-                <View style={[styles.recipeIcon, styles.recipeResult]}><ItemArt entity={{ kind: 'item', type: recipe.result, level: ITEM_DEFINITIONS[recipe.result].level }} /></View>
-                <Text accessible={false} style={styles.recipeName}>{names[recipe.result]}</Text>
+                  <View style={[styles.recipeIcon, styles.recipeResult]}><ItemArt entity={{ kind: 'item', type: recipe.result, level: ITEM_DEFINITIONS[recipe.result].level, sizeLevel: selectedItem.sizeLevel }} /></View>
+                  <Text accessible={false} style={styles.recipeName}>{itemName(recipe.result, selectedItem.sizeLevel)} (+{getRecipeProfit(recipe, selectedItem.sizeLevel)})</Text>
               </View>
             ))}
             <View style={styles.saleRow}>
-              <Text style={styles.saleValue}>{selectedEntity?.kind === 'item' ? `Sell for ${ITEM_DEFINITIONS[selectedEntity.type].value} coins` : ''}</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={selectedEntity?.kind === 'item' ? `Sell ${selectedName} for ${ITEM_DEFINITIONS[selectedEntity.type].value} coins` : 'Sell unavailable'} accessibilityState={{ disabled: selectedEntity?.kind !== 'item' }} disabled={selectedEntity?.kind !== 'item'} onPress={sellSelected} style={({ pressed }) => [styles.sellButton, selectedEntity?.kind !== 'item' && styles.sellDisabled, pressed && selectedEntity?.kind === 'item' && styles.pressed]}>
+              <Text style={styles.saleValue}>{selectedEntity?.kind === 'item' ? `Sell for ${getItemValue(selectedEntity)} coins` : ''}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={selectedEntity?.kind === 'item' ? `Sell ${selectedName} for ${getItemValue(selectedEntity)} coins` : 'Sell unavailable'} accessibilityState={{ disabled: selectedEntity?.kind !== 'item' }} disabled={selectedEntity?.kind !== 'item'} onPress={sellSelected} style={({ pressed }) => [styles.sellButton, selectedEntity?.kind !== 'item' && styles.sellDisabled, pressed && selectedEntity?.kind === 'item' && styles.pressed]}>
                 <Image accessible={false} source={require('./art/sell-icon.png')} resizeMode="contain" style={styles.sellIcon} />
               </Pressable>
             </View>
@@ -349,6 +356,9 @@ const styles = StyleSheet.create({
   itemInfoName: { color: '#294638', fontSize: 15, fontWeight: '800' },
   itemInfoClass: { color: '#53685B', fontSize: 12, fontWeight: '700' },
   itemInfoUse: { color: '#3F5146', fontSize: 13, lineHeight: 18, marginTop: 4 },
+  bundleButton: { alignSelf: 'flex-start', marginTop: 8, minHeight: 40, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 9, backgroundColor: '#315D46' },
+  bundleSelected: { backgroundColor: '#A04A30' },
+  bundleText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
   recipeRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 7 },
   recipeIcon: { width: 30, height: 30, padding: 2, borderRadius: 6, backgroundColor: '#F6EEE3' },
   recipeResult: { borderWidth: 1, borderColor: '#B35135' },

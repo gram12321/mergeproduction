@@ -6,7 +6,7 @@
 
 - MergeProduction is a new mobile-first 2D merge game.
 - The working space is tiled; each tile can hold at most one item, and tiles may be empty. A 20×20 board is an example only, not a selected size or requirement.
-- Two or more identical items can merge into an item of a higher tier.
+- Two or more matching items can craft into a higher craft tier or bundle into a larger size, according to the recipe and selected merge mode.
 - A user-provided colorful, dense square-tile board screenshot is inspiration only. It does not establish a final visual style or grant rights to reproduce or use any depicted art.
 
 The following decisions apply to the prototype only; future product direction remains open unless explicitly approved.
@@ -16,16 +16,80 @@ The following decisions apply to the prototype only; future product direction re
 These are user-approved decisions, not claims that gameplay is implemented; see [gameflow.md](gameflow.md) for source-confirmed status.
 
 - Use a 4 × 5 board with at most one entity per tile. A new session starts with only a level 1 farm spawner; other tiles are empty.
-- Items have typed identities and levels: grain level 1, flour level 2, and bread level 3. Spawners have a type and level; the farm is level 1.
-- Double-tap a spawner to produce an item on a random empty tile. Farms produce grain, plantations produce sugarcane, and mines produce iron, coal or diamonds. A full board blocks production.
+- Items have typed identities, craft tiers, and size levels. Size levels represent 1, 2, 4, 8, 16, and 32 base units; size valuation uses one shared multiplier sequence.
+- Double-tap a spawner to produce an item on a random empty tile. Farms produce grain, plantations produce sugarcane, and mines produce iron ore, coal, or an occasional diamond. A full board blocks production.
 - Spawners begin at full charge and have per-kind capacity and continuous wall-clock recharge: farms hold 8 charges and restore 1 every 30 seconds; plantations hold 5 and restore 1 every 60 seconds; mines hold 3 and restore 1 every 120 seconds. Recharge begins after a successful spawn and restores charges incrementally up to capacity using wall-clock time, including time spent with the app backgrounded. A spawn does not reset an active recharge timer; unsuccessful spawns do not consume charge. Because the full board is saved locally, the recharge deadline continues to elapse while the app is backgrounded or closed and is evaluated when the saved spawner is used again.
 - Keep the coin balance and spawner shop icon above the board at every balance. Show prices in a compact picker and disable unavailable purchases. Initial prices are 10 coins for a farm, 30 for a plantation and 100 for a mine. Require an empty tile, charge once, then celebrate with fireworks before placing the spawner.
 - Support dragging an item to a destination and tap-selecting an item followed by tapping a destination. Moving to an empty tile places the item there and empties its source.
 - Moving one grain onto another merges the pair into flour on the destination; moving one flour onto another merges the pair into bread on the destination. Both inputs are consumed and the source becomes empty. Invalid actions leave the board unchanged.
-- Each successful merge has a 1% base chance to add one bonus item. The merged item's optional `bonusitemsspawn` modifier increases that chance relatively: flour +100% yields 2%, and bread +150% yields 2.5%. On a successful bonus roll, select Coin or Purse of coins by weights 4:1 (80%/20%), then place it on a randomly selected empty tile if one is available.
+- Bonus spawn chance is calculated from the result item's line baseline, craft tier, and size: farm 0.5%, plantation 0.75%, mine metal/fuel 1.5%, currency 2%, and gems 2.5% base, plus 0.5 percentage points for each craft tier above 1 and each size above 1. A successful bonus roll awards a Size-1 Coin or Size-2 Coin Stack by weights 4:1 (80%/20%), on a random empty tile when available.
 - Provide reset to restore the initial board with only the farm.
 - Use warm bakery art and support reduced motion without losing essential state or action feedback. See [visual-design.md](visual-design.md) for supplemental art guidance.
 - Persist and restore the prototype coin balance and full board locally with Expo SQLite. Do not persist transient selection, feedback, purchase-animation, or message state. Persist committed board and balance changes; load the save before enabling gameplay. No save versioning, migration, backend, or cloud sync is included.
+
+## Approved resource progression extension
+
+The catalogue and merge rules below are product direction; see [gameflow.md](gameflow.md) for what source implements. Items have a **craft tier** and one of six shared **size levels**. Size levels represent 1, 2, 4, 8, 16, and 32 base units. Every item has one size-1 `baseValue`; values at all sizes use the shared multiplier sequence **1, 3, 10, 36, 136, 528**. Thus `item value = baseValue × size multiplier`; the ladder is defined once instead of copied to each item.
+
+Recipe profit is not stored separately. It is calculated as `output item value − sum(all input item values)` at the recipe's size. Bundle profit is likewise `next-size value − 2 × current-size value`. Values and recipes must keep those differences positive; the displayed profit scales with size automatically.
+
+Default board action is craft-first: matching ingredients perform their recipe. The selected-item panel has an explicit **Bundle instead** action to combine two identical item types at the same size into the next size. Bundling is unavailable at Size 6. Recipes require equal-size ingredients and create one result at that same size. Multiway ingredients must be adjacent to the destination.
+
+Bonus spawn chance is calculated from the result item: **line baseline + 0.5 percentage points for each craft tier above 1 + 0.5 percentage points for each size above 1**. Line baselines are Farm 0.5%, Plantation 0.75%, Mine Metal 1.5%, Mine Fuel 1.5%, Currency 2%, and Gems 2.5%. On a successful bonus roll, award a Size-1 Coin at weight 4 or a Size-2 Coin Stack at weight 1 (80%/20%).
+
+### Inventory catalogue
+
+Each value cell lists the six display names in size order, Size 1 through Size 6. The number in parentheses is the Size-1 base value; multiply by the shared size multiplier to get a specific size's sell value.
+
+| Line / craft tier | Size 1 → Size 6 names | Base value |
+|---|---|---:|
+| Farm — Grain | Grain; Grain Stack; Grain Bale; Grain Wagon; Grain Freight; Grain Train | 1 |
+| Farm — Flour | Flour; Flour Sack; Flour Crate; Flour Cart; Flour Pallet; Flour Shipment | 3 |
+| Farm — Bread | Bread; Bread Basket; Bread Crate; Bread Cart; Bread Rack; Bread Display | 8 |
+| Farm — Cake | Cake; Cake Box; Cake Case; Cake Cart; Cake Stand; Cake Display | 18 |
+| Farm — Pastry | Pastry; Pastry Box; Pastry Crate; Pastry Cart; Pastry Tray; Pastry Display | 31 |
+| Farm — Sweetbread | Sweetbread; Sweetbread Basket; Sweetbread Crate; Sweetbread Cart; Sweetbread Tray; Sweetbread Display | 23 |
+| Plantation — Sugarcane | Sugarcane; Cane Bundle; Cane Bale; Cane Wagon; Cane Load; Cane Train | 1 |
+| Plantation — Sugar | Sugar; Sugar Bag; Sugar Sack; Sugar Crate; Sugar Pallet; Sugar Shipment | 3 |
+| Plantation — Syrup | Syrup Jar; Syrup Pair; Syrup Case; Syrup Barrel; Syrup Vat; Syrup Tank | 8 |
+| Plantation — Candy | Candy; Candy Bag; Candy Box; Candy Carton; Candy Tray; Candy Display | 19 |
+| Plantation — Caramel | Caramel Piece; Caramel Bag; Caramel Box; Caramel Crate; Caramel Tray; Caramel Display | 42 |
+| Mine metal — Iron ore | Iron Ore; Ore Stack; Ore Cart; Ore Wagon; Ore Pallet; Ore Train | 1 |
+| Mine metal — Iron ingot | Iron Ingot; Ingot Pair; Ingot Crate; Ingot Pallet; Ingot Load; Ingot Shipment | 3 |
+| Mine metal — Steel | Steel Bar; Steel Bundle; Steel Crate; Steel Load; Steel Pallet; Steel Shipment | 7 |
+| Mine metal — Metal part | Metal Part; Parts Box; Parts Crate; Parts Pallet; Parts Rack; Parts Shipment | 18 |
+| Mine metal — Machine | Machine; Machine Kit; Machine Crate; Machine Shipment; Machine Line; Machine Plant | 41 |
+| Mine fuel — Coal | Coal Lump; Coal Stack; Coal Sack; Coal Cart; Coal Wagon; Coal Train | 1 |
+| Mine fuel — Coke | Coke Lump; Coke Stack; Coke Sack; Coke Cart; Coke Wagon; Coke Train | 3 |
+| Mine fuel — Fuel briquette | Fuel Briquette; Briquette Pack; Fuel Crate; Fuel Cart; Fuel Pallet; Fuel Shipment | 8 |
+| Mine fuel — Industrial fuel | Industrial Fuel; Fuel Drum; Fuel Shipment; Fuel Train; Fuel Tank; Fuel Depot | 19 |
+| Mine fuel — Battery | Battery; Battery Pack; Battery Crate; Power Bank; Battery Rack; Power Station | 42 |
+| Currency | Coin; Coin Stack; Coin Purse; Coin Bag; Coin Chest; Coin Vault | 1 |
+| Gems | Diamond; Diamond Pair; Diamond Cluster; Diamond Crate; Diamond Chest; Diamond Vault | 8 |
+
+### Craft recipes
+
+| Recipe | Size behavior |
+|---|---|
+| Grain + Grain → Flour | Same size in, same size out |
+| Flour + Flour → Bread | Same size in, same size out |
+| Flour + Sugar + Syrup → Cake | Three-way, same size in/out |
+| Cake + Syrup → Pastry | Same size in/out |
+| Bread + Sugar + Syrup → Sweetbread | Three-way, same size in/out |
+| Sugarcane + Sugarcane → Sugar | Same size in/out |
+| Sugar + Sugar → Syrup | Same size in/out |
+| Syrup + Syrup → Candy | Same size in/out |
+| Candy + Candy → Caramel | Same size in/out |
+| Iron Ore + Iron Ore → Iron Ingot | Same size in/out |
+| Iron Ingot + Coal → Steel | Cross-line, same size in/out |
+| Steel + Steel → Metal Part | Same size in/out |
+| Metal Part + Metal Part → Machine | Same size in/out |
+| Coal + Coal → Coke | Same size in/out |
+| Coke + Coke → Fuel Briquette | Same size in/out |
+| Fuel Briquette + Fuel Briquette → Industrial Fuel | Same size in/out |
+| Industrial Fuel + Industrial Fuel → Battery | Same size in/out |
+
+Mine output remains Iron Ore, Coal, or Diamond at weights 50:49:1. Diamond is the one gem item and can bundle through its six named size forms; it remains outside the currency line.
 
 ## Approved technology direction
 
@@ -58,8 +122,8 @@ Resolve questions deliberately before treating a proposal as product behavior. P
 - What progression, costs, or limits should govern spawner production beyond the level 1 farm prototype?
 - For the broader game, can the board change shape or size, and how should a large board remain operable on a phone?
 - What feedback and cancellation behavior should accompany prototype interactions?
-- Beyond the approved prototype pairs, which items count as identical, which properties affect identity, and what grouping or adjacency rules apply?
-- Beyond the approved prototype tiers, how are tiers created and progressed, including behavior at the highest tier?
+- Beyond the approved recipes, should future multi-item recipes allow non-adjacent ingredients, unequal sizes, or alternate result choices?
+- What progression, if any, follows the current six size levels and tier-5 catalogue, and how should a Size-6 item be handled when it has no higher bundle level?
 
 ### Product loop and progression
 
