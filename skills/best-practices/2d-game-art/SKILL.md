@@ -96,5 +96,5 @@ Before release, confirm every referenced asset/frame exists and is mapped, manif
 ## Provenance and references
 
 - Pattern inspiration only: the requester-supplied research on private `gram12321/visualidle@ebf491817c6c0f8c6a753f76d0b661c23b38c521`, specifically `docs/WorkingDocs/icon-guide.md` and `src/assets/BuildingAssetUrls.ts`, for actual-size readability, coherent UI/world representations, semantic asset mapping, and provenance. Do not reproduce its source code or art; its prototype art is not a reusable asset source.
-- General lifecycle/checklist inspiration only: local ClickerChess working notes and skills. Their Three.js/Blender workflows are not evidence of a 2D pipeline and are not adopted here.
+- General lifecycle/checklist inspiration only: local ClickerChess working notes and skills. Their 3D workflows are not evidence of a 2D pipeline and are not adopted here.
 - Renderer-specific reference, only if PixiJS is actually selected: [Official PixiJS v8 Assets guide](https://pixijs.com/8.x/guides/components/assets) covers asset aliases, supported asset types, loading, bundles, caching, and failure options. Verify the installed version and use its current official documentation; this link does not approve PixiJS or prescribe a format.

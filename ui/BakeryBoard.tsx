@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Image, Platform, Pressable, ScrollView, St
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
-import { BOARD_COLUMNS, CRAFT_RECIPES, ITEM_DEFINITIONS, MAX_SIZE_LEVEL, SIZE_UNIT_COUNTS, SPAWNER_DEFINITIONS, findMergeHints, getBonusSpawnChance, getItemName, getItemValue, getRecipeProfit, performMove, rechargeSpawner, type BoardEntity, type ItemKind, type SizeLevel, type SpawnerKind } from '../game/core';
+import { BOARD_COLUMNS, CRAFT_RECIPES, ITEM_DEFINITIONS, MAX_SIZE_LEVEL, SIZE_UNIT_COUNTS, SPAWNER_DEFINITIONS, getSpawnerDefinition, MAX_SPAWNER_LEVEL, findMergeHints, getBonusSpawnChance, getItemName, getItemValue, getRecipeProfit, performMove, rechargeSpawner, type BoardEntity, type ItemKind, type SizeLevel, type SpawnerKind } from '../game/core';
 import { SpawnerPicker } from './SpawnerPicker';
 import { PurchaseFireworks } from './PurchaseFireworks';
 import { ItemArt } from './ItemArt';
@@ -120,7 +120,7 @@ export function BakeryBoard() {
     ? 0
     : Math.max(0, Math.ceil((selectedSpawner.nextRechargeAt - clockNow) / 1000));
   const selectedUse = selectedEntity?.kind === 'spawner'
-    ? `${selectedSpawner?.charges === 0 ? 'Empty' : 'Charges'}: ${selectedSpawner?.charges ?? 0}/${SPAWNER_DEFINITIONS[selectedEntity.type].maxCharges}.${rechargeSeconds ? ` Next charge in ${rechargeSeconds}s.` : ''} Double-tap to produce ${SPAWNER_DEFINITIONS[selectedEntity.type].spawns.map(({ item }) => itemName(item)).join(' or ')}.`
+    ? `${selectedSpawner?.charges === 0 ? 'Empty' : 'Charges'}: ${selectedSpawner?.charges ?? 0}/${getSpawnerDefinition(selectedEntity.type, selectedEntity.level).maxCharges}.${rechargeSeconds ? ` Next charge in ${rechargeSeconds}s.` : ''} Double-tap to produce ${SPAWNER_DEFINITIONS[selectedEntity.type].spawns.map(({ item }) => itemName(item)).join(' or ')}. ${selectedEntity.level < MAX_SPAWNER_LEVEL ? `Drag onto an identical ${selectedName} to merge into ${getSpawnerDefinition(selectedEntity.type, selectedEntity.level + 1).name}.` : 'Maximum spawner level.'}`
     : selectedEntity?.kind === 'item'
       ? `Craft tier ${selectedEntity.level}, size ${selectedEntity.sizeLevel} (${SIZE_UNIT_COUNTS[selectedEntity.sizeLevel - 1]} units). Sale value: ${getItemValue(selectedEntity)} coins. Bonus item chance: ${(getBonusSpawnChance(selectedEntity) * 100).toFixed(2)}%.${mergeMode === 'bundle' ? ` Bundle mode: choose another ${selectedName}.` : ' Use a matching recipe, or choose bundle mode to compress two identical items.'}`
       : 'Tap an occupied space to see its class and use.';

@@ -87,12 +87,52 @@ export const BONUS_SPAWN_CHANCE_BY_LINE: Readonly<Record<ItemLine, number>> = Ob
 export const BONUS_SPAWN_CHANCE_PER_TIER = 0.005;
 export const BONUS_SPAWN_CHANCE_PER_SIZE = 0.005;
 export const BONUS_ITEM_DEFINITIONS = Object.freeze([
-  { item: 'coin' as const, sizeLevel: 1 as const, weight: 4 },
-  { item: 'coin' as const, sizeLevel: 2 as const, weight: 1 },
+  { item: 'coin' as const, sizeLevel: 1 as const, weight: 32 },
+  { item: 'coin' as const, sizeLevel: 2 as const, weight: 16 },
+  { item: 'coin' as const, sizeLevel: 3 as const, weight: 8 },
+  { item: 'coin' as const, sizeLevel: 4 as const, weight: 4 },
+  { item: 'coin' as const, sizeLevel: 5 as const, weight: 2 },
+  { item: 'coin' as const, sizeLevel: 6 as const, weight: 1 },
+  { item: 'diamond' as const, sizeLevel: 1 as const, weight: 4 },
+  { item: 'diamond' as const, sizeLevel: 2 as const, weight: 2 },
+  { item: 'diamond' as const, sizeLevel: 3 as const, weight: 1 },
+  { item: 'diamond' as const, sizeLevel: 4 as const, weight: 0.5 },
+  { item: 'diamond' as const, sizeLevel: 5 as const, weight: 0.25 },
+  { item: 'diamond' as const, sizeLevel: 6 as const, weight: 0.125 },
 ]);
 
-export const SPAWNER_DEFINITIONS: Readonly<Record<SpawnerKind, { level: number; maxCharges: number; rechargeIntervalMs: number; spawns: readonly { item: ItemKind; weight: number }[] }>> = Object.freeze({
-  farm: { level: 1, maxCharges: 8, rechargeIntervalMs: 30_000, spawns: [{ item: 'grain', weight: 1 }] },
-  plantation: { level: 1, maxCharges: 5, rechargeIntervalMs: 60_000, spawns: [{ item: 'sugarcane', weight: 1 }] },
-  mine: { level: 1, maxCharges: 3, rechargeIntervalMs: 120_000, spawns: [{ item: 'ironOre', weight: 50 }, { item: 'coal', weight: 49 }, { item: 'diamond', weight: 1 }] },
+export const SPAWNER_TIER_NAMES: Readonly<Record<SpawnerKind, readonly string[]>> = Object.freeze({
+  farm: ['Farm', 'Homestead', 'Estate', 'Manor', 'Agricultural Estate'],
+  plantation: ['Plantation', 'Sugar Estate', 'Sugar Mill', 'Refinery', 'Sugarworks'],
+  mine: ['Mine', 'Quarry', 'Deep Mine', 'Mining Complex', 'Industrial Mine'],
+});
+
+const BASE_SPAWNERS: Readonly<Record<SpawnerKind, { maxCharges: number; rechargeIntervalMs: number; spawns: readonly { item: ItemKind; weight: number }[] }>> = Object.freeze({
+  farm: { maxCharges: 8, rechargeIntervalMs: 30_000, spawns: [{ item: 'grain', weight: 1 }] },
+  plantation: { maxCharges: 5, rechargeIntervalMs: 60_000, spawns: [{ item: 'sugarcane', weight: 1 }] },
+  mine: { maxCharges: 3, rechargeIntervalMs: 120_000, spawns: [{ item: 'ironOre', weight: 50 }, { item: 'coal', weight: 49 }, { item: 'diamond', weight: 1 }] },
+});
+
+export const MAX_SPAWNER_LEVEL = 5;
+type SpawnerTier = { level: number; name: string; maxCharges: number; rechargeIntervalMs: number };
+type SpawnerDefinition = { level: number; maxCharges: number; rechargeIntervalMs: number; spawns: readonly { item: ItemKind; weight: number }[]; levels: readonly SpawnerTier[] };
+
+function createSpawnerDefinition(type: SpawnerKind): SpawnerDefinition {
+  const base = BASE_SPAWNERS[type];
+  return Object.freeze({
+    ...base,
+    level: 1,
+    levels: Object.freeze(Array.from({ length: MAX_SPAWNER_LEVEL }, (_, index) => ({
+      level: index + 1,
+      name: SPAWNER_TIER_NAMES[type][index],
+      maxCharges: base.maxCharges + index,
+      rechargeIntervalMs: Math.round(base.rechargeIntervalMs * (1 - 0.1 * index)),
+    }))),
+  });
+}
+
+export const SPAWNER_DEFINITIONS: Readonly<Record<SpawnerKind, SpawnerDefinition>> = Object.freeze({
+  farm: createSpawnerDefinition('farm'),
+  plantation: createSpawnerDefinition('plantation'),
+  mine: createSpawnerDefinition('mine'),
 });

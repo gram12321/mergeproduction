@@ -1,9 +1,13 @@
-import { Image, Text, View, type ImageSourcePropType } from 'react-native';
-import { getItemName, type BoardEntity, type ItemKind, type SpawnerKind } from '../game/core';
+import { Image, type ImageSourcePropType } from 'react-native';
+import type { BoardEntity, ItemKind, SpawnerKind } from '../game/core';
 
-type SizeSprites = readonly [ImageSourcePropType, ImageSourcePropType, ImageSourcePropType, ImageSourcePropType, ImageSourcePropType, ImageSourcePropType];
+const spawnerSprites: Record<SpawnerKind, ImageSourcePropType> = {
+  farm: require('./art/farm.png'),
+  plantation: require('./art/plantation.png'),
+  mine: require('./art/mine.png'),
+};
 
-const itemSprites: Record<ItemKind, SizeSprites> = {
+const itemSprites: Record<ItemKind, readonly ImageSourcePropType[]> = {
   grain: [require('./art/catalog/farm/grain-s1.png'), require('./art/catalog/farm/grain-s2.png'), require('./art/catalog/farm/grain-s3.png'), require('./art/catalog/farm/grain-s4.png'), require('./art/catalog/farm/grain-s5.png'), require('./art/catalog/farm/grain-s6.png')],
   flour: [require('./art/catalog/farm/flour-s1.png'), require('./art/catalog/farm/flour-s2.png'), require('./art/catalog/farm/flour-s3.png'), require('./art/catalog/farm/flour-s4.png'), require('./art/catalog/farm/flour-s5.png'), require('./art/catalog/farm/flour-s6.png')],
   bread: [require('./art/catalog/farm/bread-s1.png'), require('./art/catalog/farm/bread-s2.png'), require('./art/catalog/farm/bread-s3.png'), require('./art/catalog/farm/bread-s4.png'), require('./art/catalog/farm/bread-s5.png'), require('./art/catalog/farm/bread-s6.png')],
@@ -29,54 +33,16 @@ const itemSprites: Record<ItemKind, SizeSprites> = {
   diamond: [require('./art/catalog/gems/diamond-s1.png'), require('./art/catalog/gems/diamond-s2.png'), require('./art/catalog/gems/diamond-s3.png'), require('./art/catalog/gems/diamond-s4.png'), require('./art/catalog/gems/diamond-s5.png'), require('./art/catalog/gems/diamond-s6.png')],
 };
 
-const spawnerSprites: Record<SpawnerKind, ImageSourcePropType> = {
-  farm: require('./art/farm.png'),
-  plantation: require('./art/plantation.png'),
-  mine: require('./art/mine.png'),
-};
-
 export function ItemArt({ entity }: { entity: BoardEntity }) {
-  const sprite = entity.kind === 'item'
-    ? itemSprites[entity.type][entity.sizeLevel - 1]
-    : spawnerSprites[entity.type];
-  const label = entity.kind === 'item'
-    ? getItemName(entity)
-    : entity.type.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
-
-  if (sprite) {
-    return (
-      <Image
-        accessible={false}
-        source={sprite}
-        resizeMode="contain"
-        fadeDuration={0}
-        style={{ width: '100%', height: '100%' }}
-      />
-    );
-  }
+  const source = entity.kind === 'spawner' ? spawnerSprites[entity.type] : itemSprites[entity.type][entity.sizeLevel - 1];
 
   return (
-    <View
+    <Image
       accessible={false}
-      style={{
-        alignItems: 'center',
-        backgroundColor: '#E8E3D8',
-        borderColor: '#B9B2A5',
-        borderRadius: 8,
-        borderWidth: 1,
-        height: '100%',
-        justifyContent: 'center',
-        padding: 4,
-        width: '100%',
-      }}
-    >
-      <Text
-        adjustsFontSizeToFit
-        numberOfLines={2}
-        style={{ color: '#514B42', fontSize: 12, fontWeight: '600', textAlign: 'center' }}
-      >
-        {label}
-      </Text>
-    </View>
+      source={source}
+      resizeMode='contain'
+      fadeDuration={0}
+      style={{ width: '100%', height: '100%' }}
+    />
   );
 }

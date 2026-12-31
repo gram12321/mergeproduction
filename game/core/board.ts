@@ -1,5 +1,16 @@
-import { BONUS_ITEM_DEFINITIONS, BONUS_SPAWN_CHANCE_BY_LINE, BONUS_SPAWN_CHANCE_PER_SIZE, BONUS_SPAWN_CHANCE_PER_TIER, BOARD_COLUMNS, BOARD_ROWS, CRAFT_RECIPES, ITEM_DEFINITIONS, MAX_SIZE_LEVEL, SIZE_VALUE_MULTIPLIERS, SPAWNER_DEFINITIONS, SPAWNER_PRICES } from './boardConstants.ts';
+import { BONUS_ITEM_DEFINITIONS, BONUS_SPAWN_CHANCE_BY_LINE, BONUS_SPAWN_CHANCE_PER_SIZE, BONUS_SPAWN_CHANCE_PER_TIER, BOARD_COLUMNS, BOARD_ROWS, CRAFT_RECIPES, ITEM_DEFINITIONS, MAX_SIZE_LEVEL, MAX_SPAWNER_LEVEL, SIZE_VALUE_MULTIPLIERS, SPAWNER_DEFINITIONS, SPAWNER_PRICES } from './boardConstants.ts';
 import type { Board, BoardEntity, Item, MergeHint, MergeMode, MoveResult, SizeLevel, Spawner, SpawnerKind } from './boardTypes.ts';
+
+export function getSpawnerDefinition(type: SpawnerKind, level = 1) {
+  const base = SPAWNER_DEFINITIONS[type];
+  const tier = base.levels[level - 1];
+  if (!tier) throw new RangeError(`Unknown ${type} spawner level: ${level}`);
+  return { ...base, ...tier, spawns: base.spawns };
+}
+
+export function getSpawnerName(spawner: Pick<Spawner, 'type' | 'level'>): string {
+  return getSpawnerDefinition(spawner.type, spawner.level).name;
+}
 
 export function spawnerOffers(balance: number) {
   return (Object.keys(SPAWNER_PRICES) as SpawnerKind[]).map(type => ({
@@ -34,7 +45,7 @@ function randomEmptyIndex(board: Board, random: () => number): number {
 }
 
 export function rechargeSpawner(spawner: Spawner, now: number): Spawner {
-  const definition = SPAWNER_DEFINITIONS[spawner.type];
+  const definition = getSpawnerDefinition(spawner.type, spawner.level);
   const charges = Math.min(spawner.charges, definition.maxCharges);
   if (charges >= definition.maxCharges || spawner.nextRechargeAt === null) return { ...spawner, charges, nextRechargeAt: null };
   const elapsedIntervals = Math.floor((now - spawner.nextRechargeAt) / definition.rechargeIntervalMs) + 1;
@@ -49,6 +60,25 @@ export function rechargeSpawner(spawner: Spawner, now: number): Spawner {
   };
 }
 
+function selectSpawnerItem(lineItem: Item['type'], spawnerLevel: number, random: () => number): { item: Item['type']; sizeLevel: Item['sizeLevel'] } {
+  const line = ITEM_DEFINITIONS[lineItem].line;
+  const outcomes = (Object.keys(ITEM_DEFINITIONS) as Item['type'][]).flatMap(item =>
+    ITEM_DEFINITIONS[item].line === line
+      ? ITEM_DEFINITIONS[item].names.map((_, sizeIndex) => ({
+        item,
+        sizeLevel: (sizeIndex + 1) as Item['sizeLevel'],
+        weight: 0.5 ** (ITEM_DEFINITIONS[item].level - 1 + sizeIndex) * 1.25 ** ((spawnerLevel - 1) * (ITEM_DEFINITIONS[item].level - 1 + sizeIndex)),
+      }))
+      : [],
+  );
+  const totalWeight = outcomes.reduce((total, outcome) => total + outcome.weight, 0);
+  let threshold = random() * totalWeight;
+  return outcomes.find(outcome => {
+    threshold -= outcome.weight;
+    return threshold < 0;
+  }) ?? outcomes[outcomes.length - 1];
+}
+
 export function spawnFromSpawner(board: Board, index: number, random: () => number = Math.random, now = Date.now()): Board {
   const nextBoard = board.slice();
   const source = board[index];
@@ -61,11 +91,12 @@ export function spawnFromSpawner(board: Board, index: number, random: () => numb
     const roll = random();
     const totalWeight = definition.spawns.reduce((total, outcome) => total + outcome.weight, 0);
     let threshold = roll * totalWeight;
-    const selected = definition.spawns.find((outcome) => {
+    const selectedLine = definition.spawns.find((outcome) => {
       threshold -= outcome.weight;
       return threshold < 0;
     }) ?? definition.spawns[definition.spawns.length - 1];
-    nextBoard[emptyIndex] = { kind: 'item', type: selected.item, level: ITEM_DEFINITIONS[selected.item].level, sizeLevel: 1 };
+    const selected = selectSpawnerItem(selectedLine.item, spawner.level, random);
+    nextBoard[emptyIndex] = { kind: 'item', type: selected.item, level: ITEM_DEFINITIONS[selected.item].level, sizeLevel: selected.sizeLevel };
     const remaining = spawner.charges - 1;
     nextBoard[index] = {
       ...spawner,
@@ -164,6 +195,13 @@ export function performMove(board: Board, from: number, to: number, random: () =
     nextBoard[from] = null;
     nextBoard[to] = source;
     return { board: nextBoard, outcome: 'move', item: isItem(source) ? source : null };
+  }
+  if (source.kind === 'spawner' || target.kind === 'spawner') {
+    if (source.kind !== 'spawner' || target.kind !== 'spawner' || source.type !== target.type || source.level !== target.level || source.level >= MAX_SPAWNER_LEVEL) return invalid();
+    const definition = getSpawnerDefinition(source.type, source.level + 1);
+    nextBoard[from] = null;
+    nextBoard[to] = { ...target, level: source.level + 1, charges: Math.min(target.charges, definition.maxCharges) };
+    return { board: nextBoard, outcome: 'merge', item: null, participants: [from, to] };
   }
   if (!isItem(source) || !isItem(target) || source.sizeLevel !== target.sizeLevel) return invalid();
 

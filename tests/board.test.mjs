@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBoardGesture } from '../ui/boardGesture.ts';
 import { useBoardStore } from '../ui/boardStore.ts';
-import { BOARD_COLUMNS, BOARD_ROWS, CRAFT_RECIPES, ITEM_DEFINITIONS, SIZE_UNIT_COUNTS, SIZE_VALUE_MULTIPLIERS, SPAWNER_DEFINITIONS, createInitialBoard, spawnFromSpawner, rechargeSpawner, performMove, findMergeHints, sellItem, purchaseSpawner, spawnerOffers, getItemValue, getRecipeProfit, getBonusSpawnChance } from '../game/core/index.ts';
+import { BOARD_COLUMNS, BOARD_ROWS, BONUS_ITEM_DEFINITIONS, CRAFT_RECIPES, ITEM_DEFINITIONS, SIZE_UNIT_COUNTS, SIZE_VALUE_MULTIPLIERS, SPAWNER_DEFINITIONS, createInitialBoard, spawnFromSpawner, rechargeSpawner, performMove, findMergeHints, sellItem, purchaseSpawner, spawnerOffers, getItemValue, getRecipeProfit, getBonusSpawnChance } from '../game/core/index.ts';
 import { dragPoint } from '../ui/dragGeometry.ts';
 
 test('admin coin additions accept positive safe integers and reject invalid or overflowing amounts', t => {
@@ -65,7 +65,7 @@ test('purchases charge once and wait for the celebration before placement', t =>
   const placed = store.getState().board;
   assert.deepEqual(placed.filter(Boolean).map(entity => entity.type), ['farm', 'plantation']);
   activateSpawner(placed.findIndex(entity => entity?.type === 'plantation'));
-  assert.ok(store.getState().board.some(entity => entity?.type === 'sugarcane'));
+  assert.ok(store.getState().board.some(entity => entity?.kind === 'item' && ITEM_DEFINITIONS[entity.type].line === 'plantation'));
 });
 
 test('a fast drag keeps the pressed tile and uses release coordinates for the target and offset', () => {
@@ -141,11 +141,20 @@ test('level 1 mine spawns iron ore, coal, or bundleable diamond', () => {
   assert.equal(getItemValue({ type: 'diamond', sizeLevel: 6 }), 4224);
 });
 
-test('mine spawning selects weighted outcomes and a random empty cell', () => {
+test('spawners weight tier and size lower than size-1 tier-1 within the selected item line', () => {
+  const farm = { kind: 'spawner', type: 'farm', level: 1, charges: 8, nextRechargeAt: null };
+  const board = [farm, null];
+  const smallest = spawnFromSpawner(board, 0, (() => { const rolls = [0, 0, 0]; return () => rolls.shift(); })(), 1000);
+  const largest = spawnFromSpawner(board, 0, (() => { const rolls = [0, 0, 0.999999]; return () => rolls.shift(); })(), 1000);
+  assert.deepEqual(smallest[1], { kind: 'item', type: 'grain', level: 1, sizeLevel: 1 });
+  assert.deepEqual(largest[1], { kind: 'item', type: 'sweetbread', level: 4, sizeLevel: 6 });
+});
+
+test('mine spawning selects weighted lines and then a weighted tier-size item within that line', () => {
   const mine = { kind: 'spawner', type: 'mine', level: 1, charges: 3, nextRechargeAt: null };
   const board = [mine, null, bread, null];
-  const ironSpawn = spawnFromSpawner(board, 0, (() => { const rolls = [0.99, 0.499]; return () => rolls.shift(); })(), 1000);
-    const coalSpawn = spawnFromSpawner(board, 0, (() => { const rolls = [0, 0.5]; return () => rolls.shift(); })(), 1000);
+  const ironSpawn = spawnFromSpawner(board, 0, (() => { const rolls = [0.99, 0.499, 0]; return () => rolls.shift(); })(), 1000);
+    const coalSpawn = spawnFromSpawner(board, 0, (() => { const rolls = [0, 0.5, 0]; return () => rolls.shift(); })(), 1000);
     const depletedMine = { ...mine, charges: 2, nextRechargeAt: 121000 };
     assert.deepEqual(ironSpawn, [depletedMine, null, bread, { kind: 'item', type: 'ironOre', level: 1, sizeLevel: 1 }]);
     assert.deepEqual(coalSpawn, [depletedMine, { kind: 'item', type: 'coal', level: 1, sizeLevel: 1 }, bread, null]);
@@ -183,7 +192,7 @@ test('initial board has only a level 1 farm and empty remaining cells', () => {
 
 test('farm spawning selects a random empty cell without mutating input or spawning on a full board', () => {
   const board = [farm, bread, null, grain, null];
-  assert.deepEqual(spawnFromSpawner(board, 0, (() => { const rolls = [0.99]; return () => rolls.shift(); })(), 0), [{ ...farm, charges: 7, nextRechargeAt: 30000 }, bread, null, grain, grain]);
+  assert.deepEqual(spawnFromSpawner(board, 0, (() => { const rolls = [0.99, 0, 0]; return () => rolls.shift(); })(), 0), [{ ...farm, charges: 7, nextRechargeAt: 30000 }, bread, null, grain, grain]);
   assert.deepEqual(board, [farm, bread, null, grain, null]);
   const full = [farm, bread];
   assert.deepEqual(spawnFromSpawner(full, 0), full);
@@ -281,7 +290,7 @@ test('successful merges use base and merged-item bonus chance modifiers', () => 
   const breadBoard = [flour, flour];
   const breadBonus = performMove(breadBoard, 0, 1, (() => { const rolls = [0.014, 0.8, 0]; return () => rolls.shift(); })());
   assert.deepEqual(breadBonus.board, [
-    { kind: 'item', type: 'coin', level: 1, sizeLevel: 2 }, bread,
+    { kind: 'item', type: 'coin', level: 1, sizeLevel: 4 }, bread,
   ]);
 });
 
@@ -397,6 +406,17 @@ test('explicit bundle mode compresses same-tier items and default mode crafts fi
     { kind: 'item', type: 'grain', level: 1, sizeLevel: 6 },
     { kind: 'item', type: 'grain', level: 1, sizeLevel: 6 },
   ], 0, 1, () => 0.9, 'bundle').outcome, 'invalid');
+});
+
+test('bonus item definitions cover all coin and diamond sizes with decreasing weights', () => {
+  for (const item of ['coin', 'diamond']) {
+    const definitions = BONUS_ITEM_DEFINITIONS.filter(definition => definition.item === item);
+    assert.deepEqual(definitions.map(definition => definition.sizeLevel), [1, 2, 3, 4, 5, 6]);
+    assert.ok(definitions.every((definition, index) => index === 0 || definition.weight < definitions[index - 1].weight));
+  }
+  const totalWeight = item => BONUS_ITEM_DEFINITIONS.filter(definition => definition.item === item)
+    .reduce((total, definition) => total + definition.weight, 0);
+  assert.ok(totalWeight('diamond') < totalWeight('coin'));
 });
 
 test('bonus chance increases by line, craft tier, and size', () => {
