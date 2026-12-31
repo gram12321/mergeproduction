@@ -1,5 +1,7 @@
 import * as SQLite from 'expo-sqlite';
-import { BOARD_COLUMNS, BOARD_ROWS, ITEM_DEFINITIONS, MAX_SIZE_LEVEL, SPAWNER_DEFINITIONS } from '../core/boardConstants.ts';
+import { BOARD_COLUMNS, BOARD_ROWS, MAX_SIZE_LEVEL } from '../core/gameConstants.ts';
+import { ITEM_DEFINITIONS } from '../core/itemConstants.ts';
+import { SPAWNER_DEFINITIONS } from '../core/spawnerConstants.ts';
 import type { Board, BoardEntity, ItemKind, SpawnerKind } from '../core/boardTypes.ts';
 import { createInitialBoard } from '../core/board.ts';
 

@@ -2,7 +2,7 @@
 
 MergeProduction is an in-progress, mobile-first 2D tile merge game. Tiles may be empty, and each tile can hold at most one item. Two or more identical items can merge into an item of a higher tier. A 20 × 20 board is illustrative only, not a decided size.
 
-This checkout contains an early playable, session-only board prototype and focused domain tests. See [gameflow.md](docs/WorkingDocs/gameflow.md) for implemented behavior and verification limitations, and [PROJECT_INFO.md](docs/WorkingDocs/PROJECT_INFO.md) for setup and commands.
+This checkout contains an early playable board prototype, local-save support, and focused domain tests. See [gameflow.md](docs/WorkingDocs/gameflow.md) for source-backed behavior and verification limitations, and [PROJECT_INFO.md](docs/WorkingDocs/PROJECT_INFO.md) for checkout inventory and commands.
 
 ## Project direction
 
@@ -28,7 +28,7 @@ Open the development project in Expo Go on an Android device using the QR code. 
 - Product decisions and open questions belong in [design.md](docs/WorkingDocs/design.md).
 - Use [gameflow.md](docs/WorkingDocs/gameflow.md) for source-verified implementation and its limitations.
 - Follow the [documentation workflow](docs/WorkingDocs/documentation-workflow.md) for document ownership.
-- The [setup task list](plansandtasks/mergeproduction-setup/task.md) tracks this documentation and skills setup.
+- Current task-specific trackers are kept in [docs/WorkingDocs/plansandtasks/](docs/WorkingDocs/plansandtasks/); completed and superseded records are removed during cleanup.
 - The [visual-design guide](docs/WorkingDocs/visual-design.md) contains supplemental visual and asset-provenance guidance.
 - The completed [comparative research snapshot](plansandtasks/mergeproduction-setup/research.md) records source evidence, not product decisions or implementation.
 - See the [2D Game Art](skills/best-practices/2d-game-art/SKILL.md) and [Merge Board UX](skills/best-practices/merge-board-ux/SKILL.md) skills for specialist guidance; they do not approve art direction or unresolved mechanics.

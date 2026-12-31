@@ -149,11 +149,11 @@ export function BakeryBoard() {
                 source={require('./art/bakery-window.png')} style={styles.windowImage} />
             </View>
             <View accessible accessibilityRole="header" accessibilityLabel="Merge Production" style={styles.logo}>
-              <Image accessible={false} source={require('./art/grain.png')} style={styles.wheat} />
-              <Image accessible={false} source={require('./art/bread.png')} style={styles.loaf} />
+              <Image accessible={false} source={require('./art/catalog/farm/grain-s1.png')} style={styles.wheat} />
+              <Image accessible={false} source={require('./art/catalog/farm/bread-s1.png')} style={styles.loaf} />
             </View>
             <View accessible accessibilityLabel={`Balance: ${balance} coins`} style={styles.wallet}>
-              <Image accessible={false} source={require('./art/coin.png')} style={styles.coin} />
+              <Image accessible={false} source={require('./art/catalog/currency/coin-s1.png')} style={styles.coin} />
               <Text adjustsFontSizeToFit numberOfLines={1} style={styles.amount}>{balance.toLocaleString()}</Text>
             </View>
             {Platform.OS === 'web' && typeof window !== 'undefined' && ['localhost', '127.0.0.1', '[::1]', '::1'].includes(window.location.hostname) && (

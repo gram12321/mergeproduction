@@ -10,7 +10,7 @@ The approved mobile stack, prototype decisions, and local-persistence constraint
 
 ## Current checkout
 
-The pnpm dependency manifest and lockfile are present, dependencies have been installed, and an Expo Router prototype and focused domain tests are in place. There is no save implementation. An Android development bundle has been served successfully; no native-device run has been verified. See [gameflow.md](gameflow.md) for implementation and verification details.
+The pnpm dependency manifest and lockfile are present, dependencies have been installed, and an Expo Router prototype, Expo SQLite local-save adapter, and focused domain tests are in place. An Android development bundle has been served successfully; native-device persistence and interaction have not been verified. See [gameflow.md](gameflow.md) for implementation and verification details.
 
 | Existing path | Purpose |
 |---|---|
