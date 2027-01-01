@@ -14,8 +14,7 @@ Use this index to keep MergeProduction facts in one authoritative place. Link to
 | [gameflow.md](gameflow.md) | Source-confirmed implemented behavior and its limitations. |
 | [PROJECT_INFO.md](PROJECT_INFO.md) | Current repository inventory and verified commands; do not duplicate design or implementation claims. |
 | [visual-design.md](visual-design.md) | Fillable, non-authoritative visual/art asset and provenance guide. Approved visual decisions remain in `design.md`. |
-| [reboot-design-brief.md](reboot-design-brief.md) | Fillable, non-authoritative MergeProduction design-brief template for proposals and open questions. Accepted decisions belong in `design.md`; the historical filename does not imply a reboot. |
-| [versionlog.md](versionlog.md) | History of meaningful changes included in human-authorized commits or merges. |
+| [versionlog.md](versionlog.md) | History reconstructed from actual commit changes; future entries record meaningful changes in an authorized operation, not release claims. |
 | [WorkingDocs plansandtasks/](plansandtasks/) | Current task trackers and task-specific evidence; not authority for product decisions or implementation beyond their cited evidence. |
 | [cleanup-review-prompt.md](cleanup-review-prompt.md) | Reusable prompt for scoped cleanup; this workflow and the task's ownership boundaries still apply. |
 
@@ -28,9 +27,9 @@ Current implementation evidence and verification limitations belong in [gameflow
 ## Update process
 
 1. Define the scope and classify each claim as an approved fact, proposal, open question, source-confirmed implementation, or historical record.
-2. Read the owner and the smallest relevant source. Verify implementation claims against current source; do not infer behavior from a plan, research note, README, or filename.
+2. Read the owner and relevant current source. For claims about historical changes, inspect the exact commit diff and changed implementation; do not infer behavior from a commit subject, plan, research note, README, or filename.
 3. Update only the owning page. Add a short link elsewhere when needed rather than copying the full claim.
-4. Keep current inventory separate from one-time checks. If a verification result needs a durable home, date it and store it with the relevant task record.
+4. Keep current inventory separate from one-time checks. If verification needs a durable record, date it in the owning status page or the relevant task tracker.
 5. Keep active task trackers and task-specific verification evidence in [plansandtasks/](plansandtasks/). Remove completed, superseded, or redundant records when their durable facts are already in the owning docs or version history.
 6. Remove stale material when it has no ongoing purpose, while retaining useful generic instructions, templates, and placeholders.
 7. Check changed links, terminology, and stale references. Mark links to not-yet-created destinations as pending, and run `git diff --check` when available.

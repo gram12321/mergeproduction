@@ -1,38 +1,57 @@
 # Gameplay Flow and Implementation Evidence
 
-This page owns source-confirmed gameplay flows, runtime state and persistence behavior, and verification evidence. [design.md](design.md) owns product decisions; [CONTEXT.md](CONTEXT.md) owns agreed terminology.
+This page records behavior confirmed by the current source, test evidence, and known implementation gaps. [design.md](design.md) owns prototype product decisions; [CONTEXT.md](CONTEXT.md) owns shared terms.
 
-## Current status
+## Current implementation
 
-The Expo Router route renders the board prototype after local-save initialization. The app persists the coin balance and full board in Expo SQLite after committed board or balance changes, including localhost admin coin additions and charge resets, and restores them before gameplay becomes available. The loopback-only web admin dashboard can reset every spawner to its configured charge capacity and clear recharge deadlines without changing the balance. Transient selection and feedback state are not saved. Malformed stored data blocks startup with a visible error and an explicit reset action. Native-device behavior has not been verified.
+The Expo Router app loads its local save before rendering the board route. The initial board is a 4-column × 5-row array with one level-1 farm spawner at index 0 and 19 empty slots. The runtime starts with a zero coin balance when no save row exists. Native-device behavior has not been verified.
 
-### First playable board — source implemented
+### Domain model, catalogue, and economy
 
-- [`game/core/board.ts`](../../game/core/board.ts) creates a 4 × 5 board with only a level 1 farm. Typed entities carry a category, identity and level; farm activation fills a randomly selected empty slot with grain. Spawners choose from weighted item outcomes using an injectable random source; mines produce iron, coal or diamonds. Purchases check the balance and reserve a random empty tile. Item merges advance grain to level 2 flour and flour to level 3 bread without mutating input. Invalid merges leave contents unchanged. Successful merges make an additional injectable random roll for bonus items: base chance 1%, modified by the resulting item's optional `bonusitemsspawn` value; Coin and Purse of coins are selected by weights 4:1 and placed on a randomly selected empty slot when available.
-- [`ui/boardStore.ts`](../../ui/boardStore.ts) holds board and transient interaction state in memory and calls the domain operations. Each spawner starts at its configured capacity and spends one charge per successful production. Its first successful spawn starts a wall-clock recharge deadline; one charge returns per interval, repeated spawns preserve the deadline, and recovered charges are capped at capacity. Failed production does not spend charge. The selected-spawner description shows available charges and the next recharge time. Committed board and balance changes are sent to [`localSave.ts`](../../game/persistence/localSave.ts); recharge deadlines are stored as part of the board.
-- [`ui/BakeryBoard.tsx`](../../ui/BakeryBoard.tsx) renders the checkerboard with [`ItemArt`](../../ui/ItemArt.tsx), tap/drag handlers, double-tap spawner production, sales and a permanent coin balance and shop button above the board with a compact spawner picker. Spawner charge counts and next-charge countdowns are shown in the info box when a spawner is selected, not on board tiles. Only a spawner with zero available charges receives a shade that clears clockwise toward its next charge; spawners with charges remaining have no recharge shade. The route is [`app/index.tsx`](../../app/index.tsx).
-- [`boardStore`](../../ui/boardStore.ts) charges for an accepted purchase and holds the next board until [`PurchaseFireworks`](../../ui/PurchaseFireworks.tsx) finishes its animation or reduced-motion announcement. Board actions pause during the celebration; the newly placed spawner is selected afterward.
-- [`dragPoint`](../../ui/dragGeometry.ts) keeps the drop target under the finger while lifting the illustration above it. The board outlines empty spaces, marks merges with `+` and blocked targets with `×`, and settles moves from the release offset. Successful merges highlight the consumed tiles and bring their original items together at the destination before the result pops into view. Reduced motion skips the animation and shows the result immediately.
-- On 2026-12-30, `node --test tests\board.test.mjs` passed ten focused tests and `pnpm exec tsc --noEmit` passed after introducing item definitions and farm production. The Node runner emits a module-type warning. A temporary `pnpm start --localhost --port 18971` server returned the Android development bundle with the prototype UI text; it was stopped after the check.
-- On 2026-12-30, `node --test tests\spawner-cooldown.test.mjs` passed four focused domain tests and `node --experimental-specifier-resolution=node --test tests\board.test.mjs` passed 21 tests; `pnpm exec tsc --noEmit` passed. Coverage includes configured capacities and intervals, first-spawn cadence, incremental catch-up, capacity capping, and blocked production. The specifier-resolution flag is needed by this Node runner for the Expo SQLite module's extensionless import. No device or emulator check was run.
-- [`boardGesture`](../../ui/boardGesture.ts) records the pressed tile and distinguishes a tap from a drag after six units of movement. On 2026-12-30, Playwright reproduced the mouse drag regression and verified drag-to-empty, drag-to-merge and click-to-merge after the fix in the local browser preview.
-- **Native device/emulator verification:** not run. Browser checks do not verify native touch or animation feel.
+- [`game/core/boardTypes.ts`](../../game/core/boardTypes.ts) defines item, spawner, board, merge-mode, merge-hint, and move-result types. Items have a catalogue `type`, craft `level`, and separate `sizeLevel`.
+- [`game/core/itemConstants.ts`](../../game/core/itemConstants.ts) defines 23 item identities across farm, plantation, mine-metal, mine-fuel, currency, and gems; each has six display names, a craft level, and a size-1 base value. It also owns 17 craft recipes, line bonus baselines, and size-weighted coin/diamond bonus outcomes.
+- [`game/core/gameConstants.ts`](../../game/core/gameConstants.ts) defines the 4 × 5 board, six size-unit counts (1, 2, 4, 8, 16, 32), and shared value multipliers (1, 3, 10, 36, 136, 528). [`board.ts`](../../game/core/board.ts) calculates item value, recipe profit, and line/tier/size bonus chance from those definitions.
+- [`sellItem`](../../game/core/board.ts) removes only an item and returns its value; the store adds that amount to the coin balance. Spawners cannot be sold through this operation.
 
-### Board sounds
+### Spawner production and progression
 
-[Board actions](../../ui/boardStore.ts) trigger distinct move, merge, multi-merge and invalid cues, plus a second cue when a merge places a bonus item. Producing an item plays a spawn cue; a blocked spawn plays the invalid cue. A successful purchase starts the fireworks sound once. [Playback](../../ui/useBoardSounds.ts) uses bundled effects, not saved state. Previews and restores are silent.
+- [`game/core/spawnerConstants.ts`](../../game/core/spawnerConstants.ts) defines farm, plantation, and mine prices (10, 30, and 100 coins), five named levels per kind, base capacities and recharge intervals, and mine line weights (iron ore 50, coal 49, diamond 1).
+- [`game/core/spawners.ts`](../../game/core/spawners.ts) places purchased level-1 spawners in random empty slots, chooses a random empty production destination, then selects from the spawner's configured output line and its weighted item/size outcomes. The item-line selection favors lower craft levels and sizes; spawner levels change the progression-step weights.
+- Level-1 capacities are farm 8, plantation 5, mine 3. Their base recharge intervals are 30, 60, and 120 seconds. Each later spawner level adds one capacity and reduces that base interval by 10% per level step. Successful production spends one charge and starts a wall-clock deadline if none is active; later spawns preserve it. Recharge catches up elapsed intervals and caps at the level's capacity. Full boards and depleted spawners do not spend a production charge.
+- [`performMove`](../../game/core/board.ts) upgrades two identical spawners of the same kind and level, up to level 5. In the current working source, charges are combined up to the new level's capacity and the earlier non-null recharge deadline is retained unless the upgraded spawner is full. Different kinds, different levels, and max-level spawners are invalid merges.
+
+### Item moves and presentation
+
+- Moving an entity onto an empty slot moves it and empties its source. Item craft requires equal sizes and a configured recipe; multi-input recipes additionally require the remaining ingredients adjacent to the destination. The craft result remains at the input size and all participants are consumed. Invalid moves leave board contents unchanged.
+- Craft is the default mode. The selected-item panel offers **Bundle instead**, which combines two identical item types at equal size into the next size; Size 6 cannot be bundled. Successful item crafts and bundles roll for a bonus item using the result's line, craft tier, and size. If the roll succeeds, a free slot receives a weighted coin or diamond at one of six sizes when space remains.
+- [`ui/BakeryBoard.tsx`](../../ui/BakeryBoard.tsx) renders the board, wallet, shop, item/spawner information, recipe/profit hints, sale action, merge hints, and accessibility announcements. It supports tap selection and drag/drop; [`ui/boardGesture.ts`](../../ui/boardGesture.ts) distinguishes a tap from a drag at six pixels. A spawner is activated by a second tap on the same slot within 350 ms.
+- [`ui/ItemArt.tsx`](../../ui/ItemArt.tsx) maps spawner artwork and each catalogue item's six size-specific assets. Purchase uses [`SpawnerPicker`](../../ui/SpawnerPicker.tsx) and [`PurchaseFireworks`](../../ui/PurchaseFireworks.tsx); selection, move, and spawner-activation handlers ignore input while a purchase is pending. [`useBoardSounds`](../../ui/useBoardSounds.ts) plays seven bundled effects for move, merge, multi-merge, invalid action, spawn, bonus spawn, and fireworks.
+- Reduced-motion preference is read and subscribed to in the board UI; merge and purchase feedback have non-animated/announced paths. No native screen-reader, touch, animation-feel, or device layout evaluation has been recorded.
+
+### Local persistence and admin route
+
+- [`game/persistence/localSave.ts`](../../game/persistence/localSave.ts) uses Expo SQLite database `mergeproduction.db` and one `game_save` row (`id = 1`) with a numeric coin balance and JSON board. Writes are serialized. The adapter creates the table if absent and has no schema version or migration path.
+- [`app/_layout.tsx`](../../app/_layout.tsx) waits for load before rendering gameplay. No row starts the store's initial board and zero balance. Malformed/incompatible data or read failure blocks startup; **Reset game data** deletes the row and writes a new initial save. No device/emulator SQLite check has been run.
+- Known save gap: the parser in `localSave.ts` accepts only each spawner's base `level` and base maximum charge, while board rules allow spawner levels 2–5. A successfully persisted upgraded spawner therefore fails validation on the next load. The store's admin `resetAllCharges` action also uses base capacities instead of the selected level's capacity.
+- Save-write errors set `persistenceError`; the board UI does not render that state. The loopback-only browser admin route at [`app/admin.tsx`](../../app/admin.tsx) does display it, accepts positive safe-integer coin additions, and resets spawner charges. Admin additions and resets write through the same save adapter.
+
+## Verification observed on 2026-12-31
+
+- `pnpm exec tsc --noEmit` — passed.
+- `node --test tests\board.test.mjs tests\spawner-cooldown.test.mjs tests\spawnerShade.test.mjs` — 43 passed, 2 failed. The failures are the plantation and mine full-definition deep-equality checks at `tests/board.test.mjs` lines 129–136; actual definitions now also contain the five-tier `levels` array. Node emitted module-type warnings for TypeScript files.
+- No native-device, emulator, or SQLite-device verification was run. See [PROJECT_INFO.md](PROJECT_INFO.md) for environment and command details.
 
 ## Evidence guidelines
 
-- Separate a product decision from implemented behavior. Link decisions to [design.md](design.md); do not use this page to approve new mechanics.
-- Describe current behavior only when backed by the current source. Record repository-relative source paths and relevant symbols or ranges.
-- Record automated verification with the exact test path or command, result, and date. Do not claim a test or check that was not run.
-- Record interactive verification with the build/revision, target and device or emulator, reproducible steps, result, and date. A design document or screenshot alone does not establish runtime behavior.
+- Keep approved product decisions separate from implemented behavior. Link decisions to [design.md](design.md); do not use this page to approve new mechanics.
+- Describe behavior only when backed by the current source. Record repository-relative source paths and relevant symbols.
+- Record automated checks with the exact command, result, and date. Do not claim a check that was not run.
+- Record interactive verification with the build/revision, target/device, reproducible steps, result, and date. A design document or screenshot alone does not establish runtime behavior.
 - Mark missing, incomplete, or unverified behavior plainly. Keep known limitations beside the flow they qualify.
 
 ## Source-confirmed flow template
 
-Copy this section when an implemented flow is ready to document. Replace each prompt with evidence, or mark it **not implemented**, **not verified**, or **not applicable**. Do not fill it from a proposal.
+Copy this section when an implemented flow needs a focused record. Replace each prompt with evidence, or mark it **not implemented**, **not verified**, or **not applicable**. Do not fill it from a proposal.
 
 ### [Flow name] — [implementation status]
 
@@ -40,24 +59,16 @@ Copy this section when an implemented flow is ready to document. Replace each pr
 - **Entry point and preconditions:** [source-confirmed state and conditions]
 - **User action or input:** [what the user does, including validation]
 - **State transition:** [before/after state and rule, with source references]
-- **Presentation and feedback:** [what the UI/renderer displays, with source references]
+- **Presentation and feedback:** [what the UI displays, with source references]
 - **Persistence effects:** [what is written, when, or “none”; include source references]
 - **Interruption and relaunch:** [observed behavior and evidence, or “not verified”]
-- **Failure handling and recovery:** [trigger, user-visible result, retry/reset/restore behavior, and source evidence]
+- **Failure handling and recovery:** [trigger, user-visible result, and source evidence]
 - **Automated verification:** [test path, exact command, result, and date; or “none”]
 - **Manual/device verification:** [build/revision, target/device, steps, result, and date; or “not run”]
 - **Known gaps:** [unimplemented paths, assumptions, and limitations]
 
 ## Verification record template
 
-Use focused checks that match the flow being documented. Keep expected behavior linked to a decision and actual behavior linked to evidence.
-
 | Date | Build/revision | Target/device | Scenario | Source/test/check and exact command | Result and limitations |
 |---|---|---|---|---|---|
 | [Fill in] | [Fill in] | [Fill in] | [Fill in] | [Fill in] | [Fill in] |
-
-## Persistence, failure, and restore
-
-[`game/persistence/localSave.ts`](../../game/persistence/localSave.ts) stores one current-shape balance and board row in Expo SQLite, without versioning or migrations. The root layout loads before rendering gameplay and restores the store. A malformed save or SQLite read failure blocks startup and displays an error with an explicit **Reset game data** button. Choosing reset replaces the saved row with the initial board and zero balance, then enters gameplay; if reset fails, startup remains blocked. Write failures set a store error state, but no visible write-error presentation is implemented. No device or emulator persistence check has been run.
-
-On 2026-12-30, `pnpm exec tsc --noEmit` passed. `node --test tests\\board.test.mjs` passed 21 tests. Initial test execution exposed Node failing to resolve Expo SQLite when statically imported by the store; lazy-loading the adapter fixed this test-environment issue. No SQLite device test was run.

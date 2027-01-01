@@ -1,18 +1,20 @@
 # Shared Context
 
-This glossary records agreed terms only; it does not decide mechanics. [design.md](design.md) owns product direction and open questions, [gameflow.md](gameflow.md) owns source-confirmed behavior, and [the design-brief template](reboot-design-brief.md) is a place to develop proposals.
+This glossary keeps vocabulary consistent without duplicating product rules. [design.md](design.md) owns current prototype decisions and open product questions; [gameflow.md](gameflow.md) owns source-confirmed behavior and limitations.
 
-| Term | Agreed meaning | Still unknown |
-|---|---|---|
-| MergeProduction | A new mobile-first 2D merge game. | Platform and packaging. |
-| Working space / board | A tiled space where gameplay takes place. A 20×20 board is an example only. | Shape, size, and phone presentation. |
-| Tile | A position in the tiled working space that may be empty or hold one item at most. | How and when occupancy changes, including merge outcomes. |
-| Item | The object held by a tile. | Item identity, properties, and catalogue. |
-| Identical items | Items that qualify together for a merge. | The identity/equality rule. |
-| Merge | Two or more identical items can become an item of a higher tier. | Input gesture, group/adjacency rule, consumption, result location, and feedback. |
-| Craft tier | An item's place in its transformation/progression line; craft recipes create a result at a higher tier. | The catalogue and recipe tree are owned by [design.md](design.md). |
-| Size level | How much of the same item is bundled into one board item; the current model uses levels representing 1, 2, 4, 8, 16, and 32 base units. | Product-specific item names and values are owned by [design.md](design.md). |
-| Mobile-first | Mobile use is the design priority. | Target platform, packaging, orientation, and layout behavior. |
-| Inspiration screenshot | A user-provided colorful, dense square-tile board image used for inspiration only. | Final art direction and any rights to reuse its art. |
+| Term | Meaning in this project |
+|---|---|
+| Board / tile | The prototype board is a fixed row-major array of 20 slots (4 columns × 5 rows). A slot is empty or contains one entity. Broader board sizing remains a product question in [design.md](design.md). |
+| Entity | Either an item or a spawner; the TypeScript model is in [`boardTypes.ts`](../../game/core/boardTypes.ts). |
+| Item type | The catalogue identity, such as `grain`, `syrup`, or `diamond`; its definition supplies a craft level, line, six display names, and a base value. |
+| Craft tier / `level` | An item's position in its recipe line. It is not its size. Spawners also have a `level`, which selects that spawner's tier definition. |
+| Size level / `sizeLevel` | One of six sizes for an item type. The unit counts and value multipliers are owned by [design.md](design.md) and implemented in `game/core/gameConstants.ts`. |
+| Craft | The default merge mode. A configured recipe consumes its inputs and creates its result at the same size. Some recipes require an additional configured ingredient adjacent to the destination. |
+| Bundle | An explicit alternate merge mode that consumes two identical item types at the same size and produces the next size; Size 6 cannot be bundled further. |
+| Spawner | A farm, plantation, or mine that can produce items while it has a charge and an empty destination is available. Spawner levels affect capacity, recharge, and weighted item selection. |
+| Recharge deadline | A wall-clock timestamp stored on a charged spawner when recharge is underway. The app computes elapsed charge recovery from the timestamp when it evaluates that spawner. |
+| Bonus item | A coin or diamond item selected from the configured size-weighted bonus table after a successful craft or bundle roll. |
+| Local save | The current SQLite save stores coin balance and serialized board data. Selection, feedback, and sound cues are runtime state, not save fields. See [gameflow.md](gameflow.md) for validation limitations. |
+| Inspiration image | A reference for visual exploration only; it does not grant rights to reproduce or ship the image or its artwork. |
 
-Do not add proposed values or assumptions here as established terminology.
+Use the source-of-truth owners for exact values and behavior; do not restate a proposal or a historical implementation as current terminology.

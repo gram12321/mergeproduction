@@ -8,7 +8,7 @@ This file is the sole canonical cross-environment project authority for MergePro
 - [design.md](docs/WorkingDocs/design.md) owns product decisions and open questions. [gameflow.md](docs/WorkingDocs/gameflow.md) owns source-confirmed implementation status. [PROJECT_INFO.md](docs/WorkingDocs/PROJECT_INFO.md) owns confirmed repository layout and commands. Check their current contents and the checkout; do not duplicate detailed product rules here.
 - [visual-design.md](docs/WorkingDocs/visual-design.md) is supplemental visual, art-asset, and provenance guidance. It does not replace or override `design.md` as the product-decision authority.
 - Exact board shape and size, interaction, merge mechanics, progression, packaging, and delivery targets remain undecided unless the current design authority says otherwise. Keep decisions, plans, and implementation evidence distinct.
-- The approved mobile stack and persistence technology are recorded in [design.md](docs/WorkingDocs/design.md); installation alone is not evidence of implemented gameplay. Keep backend, account, and cloud work dormant unless explicitly approved.
+- The approved stack and prototype product rules are recorded in [design.md](docs/WorkingDocs/design.md). Current implementation and known gaps are recorded in [gameflow.md](docs/WorkingDocs/gameflow.md); installation alone is not evidence of working gameplay or persistence. Keep backend, account, and cloud work dormant unless explicitly approved.
 - Verify the checkout before naming paths, dependencies, SDKs, scripts, or claiming behavior. Do not reuse predecessor-project decisions, implementation, documents, commands, or tests as current project facts.
 - Never present a plan, mockup, or design note as implemented behavior. Support implementation claims with current source and appropriate test or device evidence.
 
@@ -34,7 +34,7 @@ Use the number for scope and uncertainty, not confidence or effort: `1` is a sim
 - Follow the approved framework and runtime in the current design; do not assume an unconfirmed directory layout, state model, persistence adapter implementation, or board interaction.
 - Keep React Native presentation, domain behavior, runtime state, and Expo SQLite persistence responsibilities separate. Merge rules and other domain operations must remain independent of UI and persistence.
 - Design mobile-first without inferring an operating system, orientation, packaging target, or particular gesture. Consider usable touch targets, accessible labels and feedback that is not color-only, readable text, safe areas and resizing, reduced motion, and responsive board performance.
-- Do not invent save formats, sync, or backend needs. Follow the early-development persistence constraints below; a concrete save implementation remains to be designed.
+- Do not invent save formats, sync, or backend needs. Follow the current prototype persistence decision in [design.md](docs/WorkingDocs/design.md) and source-confirmed implementation and limitations in [gameflow.md](docs/WorkingDocs/gameflow.md); do not imply unverified device behavior.
 
 ## Documentation, verification, and delivery
 
@@ -43,7 +43,7 @@ Use the number for scope and uncertainty, not confidence or effort: `1` is a sim
 - Install packages only after a dependency-manifest change or a missing-dependency failure. Run existing focused checks appropriate to the authorized work without renewed approval; use the impact rule below for wider verification. Start a development server or create a release build only when the authorized task requires it or the user requests it.
 - Commit, push, and merge only with direct human authorization for that specific operation; authorization to implement, test, or prepare a release does not imply Git publication. Before an authorized commit or merge, update [versionlog.md](docs/WorkingDocs/versionlog.md) with the actual included changes and ensure the operation includes that update. Updating the version log does not authorize any Git operation.
 
-## Project AI rules and guidence
+## Project code conventions
 - The approved stack is Expo, React Native, TypeScript, Expo Router, React Native Paper, Zustand, and Expo SQLite.
 - Keep React Native UI, pure domain logic, Zustand state, and Expo SQLite adapters separate.
 - Follow the strict file responsibilities in [design.md](docs/WorkingDocs/design.md#code-ownership-boundaries): UI does not implement business logic; domain operations do not access persistence; `*Rules.ts`, `*Constants.ts`, and `*Types.ts` do not contain executable business logic, UI, or persistence.
