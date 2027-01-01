@@ -141,13 +141,15 @@ test('level 1 mine spawns iron ore, coal, or bundleable diamond', () => {
   assert.equal(getItemValue({ type: 'diamond', sizeLevel: 6 }), 4224);
 });
 
-test('spawners weight tier and size lower than size-1 tier-1 within the selected item line', () => {
-  const farm = { kind: 'spawner', type: 'farm', level: 1, charges: 8, nextRechargeAt: null };
-  const board = [farm, null];
-  const smallest = spawnFromSpawner(board, 0, (() => { const rolls = [0, 0, 0]; return () => rolls.shift(); })(), 1000);
-  const largest = spawnFromSpawner(board, 0, (() => { const rolls = [0, 0, 0.999999]; return () => rolls.shift(); })(), 1000);
-  assert.deepEqual(smallest[1], { kind: 'item', type: 'grain', level: 1, sizeLevel: 1 });
-  assert.deepEqual(largest[1], { kind: 'item', type: 'sweetbread', level: 4, sizeLevel: 6 });
+test('spawner levels center item tier and size around the spawner level', () => {
+  const spawnAtHalfRoll = level => {
+    const spawner = { kind: 'spawner', type: 'farm', level, charges: 8, nextRechargeAt: null };
+    const rolls = [0, 0, 0.5];
+    return spawnFromSpawner([spawner, null], 0, () => rolls.shift(), 1000)[1];
+  };
+  const items = [1, 2, 3, 4, 5].map(level => spawnAtHalfRoll(level));
+  assert.deepEqual(items.map(item => ITEM_DEFINITIONS[item.type].level), [1, 2, 3, 4, 5]);
+  assert.deepEqual(items.map(item => item.sizeLevel), [2, 2, 3, 5, 5]);
 });
 
 test('mine spawning selects weighted lines and then a weighted tier-size item within that line', () => {

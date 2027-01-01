@@ -112,8 +112,15 @@ export function performMove(board: Board, from: number, to: number, random: () =
   if (source.kind === 'spawner' || target.kind === 'spawner') {
     if (source.kind !== 'spawner' || target.kind !== 'spawner' || source.type !== target.type || source.level !== target.level || source.level >= MAX_SPAWNER_LEVEL) return invalid();
     const definition = getSpawnerDefinition(source.type, source.level + 1);
+    const charges = Math.min(source.charges + target.charges, definition.maxCharges);
+    const deadlines = [source.nextRechargeAt, target.nextRechargeAt].filter((deadline): deadline is number => deadline !== null);
     nextBoard[from] = null;
-    nextBoard[to] = { ...target, level: source.level + 1, charges: Math.min(target.charges, definition.maxCharges) };
+    nextBoard[to] = {
+      ...target,
+      level: source.level + 1,
+      charges,
+      nextRechargeAt: charges >= definition.maxCharges || deadlines.length === 0 ? null : Math.min(...deadlines),
+    };
     return { board: nextBoard, outcome: 'merge', item: null, participants: [from, to] };
   }
   if (!isItem(source) || !isItem(target) || source.sizeLevel !== target.sizeLevel) return invalid();

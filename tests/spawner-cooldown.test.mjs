@@ -34,14 +34,22 @@ test('a full board or a depleted spawner does not consume charge or spawn an ite
   assert.deepEqual(spawnFromSpawner(full, 0, () => 0, 10_000), full);
 });
 
-test('identical spawners merge into the next level and preserve destination state', async () => {
+test('identical spawners merge charges and keep the nearest recharge deadline', async () => {
   const { performMove, getSpawnerDefinition } = await import('../game/core/index.ts');
-  const source = { kind: 'spawner', type: 'farm', level: 1, charges: 8, nextRechargeAt: null };
+  const source = { kind: 'spawner', type: 'farm', level: 1, charges: 2, nextRechargeAt: 50_000 };
   const target = { ...source, charges: 3, nextRechargeAt: 45_000 };
   const result = performMove([source, target], 0, 1);
   assert.equal(result.outcome, 'merge');
-  assert.deepEqual(result.board, [null, { ...target, level: 2 }]);
+  assert.deepEqual(result.board, [null, { ...target, level: 2, charges: 5, nextRechargeAt: 45_000 }]);
   assert.equal(getSpawnerDefinition('farm', 2).maxCharges, 9);
+});
+
+test('spawner merge caps combined charges and clears recharge when full', async () => {
+  const { performMove, getSpawnerDefinition } = await import('../game/core/index.ts');
+  const capacity = getSpawnerDefinition('farm', 2).maxCharges;
+  const first = { kind: 'spawner', type: 'farm', level: 1, charges: 8, nextRechargeAt: 12_000 };
+  const second = { ...first, charges: 8, nextRechargeAt: 10_000 };
+  assert.deepEqual(performMove([first, second], 0, 1).board, [null, { ...second, level: 2, charges: capacity, nextRechargeAt: null }]);
 });
 
 test('different or max-level spawners cannot merge', async () => {

@@ -58,7 +58,7 @@ function selectSpawnerItem(lineItem: Item['type'], spawnerLevel: number, random:
       ? ITEM_DEFINITIONS[item].names.map((_, sizeIndex) => ({
         item,
         sizeLevel: (sizeIndex + 1) as Item['sizeLevel'],
-        weight: 0.5 ** (ITEM_DEFINITIONS[item].level - 1 + sizeIndex) * 1.25 ** ((spawnerLevel - 1) * (ITEM_DEFINITIONS[item].level - 1 + sizeIndex)),
+        weight: Math.exp(-((ITEM_DEFINITIONS[item].level - spawnerLevel) ** 2 + (sizeIndex + 1 - spawnerLevel) ** 2) / (2 * 0.8 ** 2)),
       }))
       : [],
   );
